@@ -43,6 +43,7 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 | Act 2 | pass (13 files, 84 tests); build ok | see git log |
 | Act 3 | pass (19 files, 132 tests); typecheck ok; build ok; preview 200 | see git log |
 | Act 4 | pass (19 files, 144 tests); typecheck ok; build ok | see git log |
+| Assets wired | pass (20 files, 146 tests); typecheck ok; build ok; preview: 13 asset URLs all 200; real Chrome run of `?demo=plantpal` | see git log |
 
 ## What was built
 - **Act 1:** Vite + TypeScript scaffold, engine types, word lists, text helpers, page skeleton and theme CSS.
@@ -73,10 +74,16 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - **Act 4 (A4-4):** empty sends show "..." in the user bubble. Enter on an empty box still sends and the engine calls it nonsense, as before.
 - **Act 4 (A4-5):** the avatar is my own inline SVG. No new asset files. Thunder shake is on DISAPPOINTED (the face that plays `sfx-thunder.mp3`).
 - **Act 4 (A4-6):** new CSS variables `--panel` and `--user-bg`; the ghost image is capped at 48vh to leave room for the panel.
+- **Assets wired (AW1):** all 13 expected files exist, none missing; one extra, `stage.png` (1145x639), now the `#stage` backdrop in `src/ui/stage.css` (dim overlay, colour fallback). It is not named in the spec.
+- **AW2:** no image is over 600 KB (largest 526,750 bytes). Nothing in `public/assets/` was edited.
+- **AW3:** sound files have mode 600 here. The build copies them as is. Git stores only 644/755, so a fresh checkout is readable.
+- **AW4:** `.DS_Store` is in `.gitignore`; none was tracked; local copies kept. New `tests/assets.test.ts` checks every file the code asks for exists.
+- **AW5:** real-Chrome demo run (headless, reduced motion): each reaction set the right image and played the right sound. Only 404s: `/favicon.ico` (no favicon exists).
 
 ## Check by hand
 - Push to GitHub, enable Pages (Settings > Pages > Source: GitHub Actions), open the live URL and `?demo=plantpal`.
-- Add real sounds, then listen to each sound and test the mute button.
+- Listen to each sound (door creak, curtain, wind, cane tap, thunder, wail) and test the mute button.
+- Look at the stage backdrop: is the ghost readable on it, and is the chat text readable?
 - Add real images, then eye-check each ghost reaction (black background, screen blend).
 - Run the whole flow with the keyboard only.
 - Run it with reduced motion on (no slide, float or flicker; demo answers appear at once).
