@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Ghost Impresario</title>
+  </head>
+  <body>
+    <!-- Skeleton only: Act 2 UI tasks fill these sections in. Ids are fixed. -->
+    <button id="mute-btn" type="button" aria-label="Mute sound">Mute</button>
+
+    <main>
+      <!-- Screen 1: lobby -->
+      <section id="lobby">
+        <h1>The Ghost Impresario</h1>
+        <button id="enter-btn" type="button">Enter the theatre</button>
+      </section>
+
+      <!-- Screen 2: stage -->
+      <section id="stage" hidden>
+        <div id="curtain" aria-hidden="true"></div>
+        <div id="ghost"></div>
+        <p id="line" aria-live="polite"></p>
+        <form id="answer-form">
+          <label for="answer-input">Your answer</label>
+          <input id="answer-input" type="text" autocomplete="off" />
+          <button type="submit">Answer</button>
+        </form>
+      </section>
+
+      <!-- Screen 3: result -->
+      <section id="result" hidden>
+        <ul id="file-list"></ul>
+        <pre id="preview"></pre>
+        <button id="copy-btn" type="button">Copy for Kiro</button>
+        <button id="zip-btn" type="button">Download ZIP</button>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,174 @@
+# Requirements: The Ghost Impresario
+
+## Introduction
+A single-page, browser-only web app. A grumpy ghost theatre impresario interviews the user about their software project (the "play"). His face and sound react to the quality of each answer. When all six slots are clear and the user confirms, he approves the script and the app builds a Kiro-ready file package, shown on screen and downloadable as one ZIP.
+
+No backend, no AI calls, no API keys. All logic is rule-based and deterministic.
+
+## Glossary
+- **Engine**: the pure, UI-free interview logic (classifier, slots, escalation, confirmation).
+- **Slot**: one of PLAY, AUDIENCE, MAIN SCENE, BOUNDARIES, PROPS, FINALE.
+- **Verdict**: classifier output: NONSENSE, DODGE, VAGUE, OPEN_DOOR, CLEAR.
+- **Reaction**: ghost state: WAITING, LISTENING, APPROVE, DISAPPOINTED, IRRITATED, FURIOUS.
+- **Bad answer**: any verdict except CLEAR.
+- **Package**: the generated files for the user's own project.
+
+---
+
+## Requirement 1: Enter the theatre
+**User story:** As a visitor, I want a clear entrance, so that the show starts on my action and sound is allowed.
+
+1. WHEN the page loads, THE app SHALL show a closed curtain and an "Enter the theatre" button, and SHALL play no audio.
+2. WHEN the user clicks "Enter the theatre", THE app SHALL unlock audio, play `sfx-door-creak.mp3`, then open the curtain with `sfx-curtain.mp3`.
+3. WHEN the curtain is open, THE app SHALL show the ghost in WAITING state and ask the first question.
+4. WHILE the theatre is open, THE app SHALL loop `sfx-wind-whisper.mp3` as quiet ambience.
+
+## Requirement 2: Interview slots
+**User story:** As a user, I want to be asked only what is still unclear, so that the interview is as short as my answers allow.
+
+1. THE Engine SHALL track six slots: PLAY (name + one-line pitch), AUDIENCE, MAIN SCENE, BOUNDARIES, PROPS, FINALE.
+2. THE Engine SHALL ask about the first slot that is not yet clear, in the order listed.
+3. THE Engine SHALL NOT use a fixed question count; it SHALL continue until all six slots are clear.
+4. WHEN an answer is CLEAR, THE Engine SHALL store it in the current slot and mark the slot clear.
+
+## Requirement 3: Answer classifier
+**User story:** As a user, I want fair, predictable reactions, so that I learn what a good answer looks like.
+
+1. THE classifier SHALL check rules in this order and return the first match: NONSENSE, DODGE, VAGUE, OPEN_DOOR, CLEAR.
+2. IF the answer is empty, has under 2 letters, is keyboard mash, is one repeated character, or has only vowel-less words, THEN THE classifier SHALL return NONSENSE. Known short words (idk, nvm, tbd, ok) SHALL NOT count as vowel-less nonsense.
+3. IF the answer is a dodge ("I don't know", "idk", "not sure", "no idea", "whatever", "you decide", "doesn't matter"), THEN THE classifier SHALL return DODGE.
+4. IF the answer has hedge words (maybe, probably, something, stuff, things, etc, kind of, sort of, everyone, anyone, anything) and fewer than 3 content words, OR has no content words at all (e.g. "an app"), THEN THE classifier SHALL return VAGUE.
+5. IF the answer is concrete AND the current slot has an unfired probe whose keywords are all absent, THEN THE classifier SHALL return OPEN_DOOR with that probe.
+6. OTHERWISE THE classifier SHALL return CLEAR.
+7. WHEN a short answer is concrete (for example "No payments, no chat."), THE classifier SHALL NOT reject it for length alone.
+8. WHEN a rule match is uncertain, THE classifier SHALL prefer CLEAR over a false accusation.
+9. THE classifier SHALL be deterministic: the same input and state SHALL always give the same verdict.
+
+## Requirement 4: Probes (open doors)
+**User story:** As a user, I want the ghost to point at the gap I missed, so that my plan gets stronger.
+
+1. THE Engine SHALL define 1-2 probes per slot, each a keyword set plus one short, aggressive line that names the gap.
+2. THE Engine SHALL include at least these probes: MAIN SCENE -> failure / forgetting / offline; PROPS -> where data lives and who can see it; FINALE -> a measurable test; AUDIENCE -> a specific group, not everyone.
+3. WHEN a probe fires, THE ghost SHALL show IRRITATED and say the probe line.
+4. THE Engine SHALL fire each probe at most once per slot.
+5. WHEN the user answers a fired probe with a non-bad answer, THE Engine SHALL add it to the slot and mark the slot clear.
+
+## Requirement 5: Reactions and escalation
+**User story:** As a user, I want his face and sound to tell me how good my answer was.
+
+1. THE Engine SHALL map verdicts to base reactions: NONSENSE -> FURIOUS, DODGE -> IRRITATED, VAGUE -> DISAPPOINTED, OPEN_DOOR -> IRRITATED, CLEAR -> APPROVE.
+2. WHILE bad answers come in a row, THE Engine SHALL raise each one tier above its base: tier = min(3, base + streak - 1), with DISAPPOINTED = 1, IRRITATED = 2, FURIOUS = 3.
+3. WHEN an answer is CLEAR, THE Engine SHALL reset the streak to zero.
+4. WHEN the verdict is DODGE or VAGUE, THE ghost SHALL re-ask the same slot; for VAGUE with a sharper question.
+5. WHEN the verdict is CLEAR, THE ghost SHALL say "Hmm." and never applaud or praise loudly.
+6. THE ghost's anger lines SHALL target the answer, never the person.
+
+## Requirement 6: Ghost visuals and sound
+**User story:** As a user, I want the spooky stage to carry the feedback, not just decorate.
+
+1. THE app SHALL show the image and play the sound for each reaction:
+
+| Reaction | Image | Sound |
+|---|---|---|
+| WAITING | ghost-waiting.png | none |
+| LISTENING | ghost-listening.png | none |
+| APPROVE | ghost-approve.png | sfx-cane-tap.mp3 |
+| DISAPPOINTED | ghost-disappointed.png | sfx-thunder.mp3 |
+| IRRITATED | ghost-irritated.png | none |
+| FURIOUS | ghost-furious.png | sfx-wail.mp3 |
+
+2. WHILE the user is typing, THE ghost SHALL show LISTENING.
+3. THE app SHALL render ghost images with `mix-blend-mode: screen` over the stage.
+4. IF an image or sound file is missing, THEN THE app SHALL show a CSS placeholder or stay silent, and SHALL keep working.
+5. THE app SHALL show every ghost line as text.
+
+## Requirement 7: Confirmation
+**User story:** As a user, I want one final check, so that the script matches what I meant.
+
+1. WHEN all six slots are clear, THE ghost SHALL ask once: "So: X, for Y, without Z. Yes?" (X = play name, Y = AUDIENCE, Z = BOUNDARIES).
+6. WHILE the confirmation question is open, THE Engine SHALL check yes/no before the classifier, so "y" is valid.
+2. WHEN the user replies with a yes variant ("yes", "y", "yep", "yeah", "correct"), THE Engine SHALL approve the script.
+3. WHEN the user replies "no" and names a slot, THE Engine SHALL re-open that slot and ask it again.
+4. WHEN the user replies "no" without naming a slot, THE ghost SHALL ask which slot to re-open.
+5. THE classifier SHALL treat a bare "yes" as a valid answer to the confirmation question.
+
+## Requirement 8: Package generation
+**User story:** As a user, I want a ready file package, so that I can start building in Kiro right away.
+
+1. WHEN the script is approved, THE app SHALL generate the package from templates in `src/templates/`.
+2. THE package SHALL contain: `.kiro/specs/<project-slug>/requirements.md` (EARS), `design.md`, `tasks.md`, `tests/acceptance.feature`, `PASS_CRITERIA.md`, `STATUS.md`, `.kiro/steering/next.md`, `HOW_TO_USE.md`.
+3. THE `<project-slug>` SHALL be the PLAY name in lowercase kebab-case, using only `a-z`, `0-9` and `-`.
+4. THE `tasks.md` SHALL group tasks into Act 1 (sequential foundation), Act 2 (parallel, marked for conductor workers), Act 3 (sequential integration, tests, polish).
+5. THE `acceptance.feature` SHALL have one Gherkin scenario per FINALE criterion and per main feature.
+6. THE `next.md` SHALL define "/next": run the next act, hand Act 2 to parallel workers in conductor mode, run tests, update STATUS.md, stop for approval.
+7. THE `HOW_TO_USE.md` SHALL say: drop into your repo, open Kiro, turn on conductor, type `/next`.
+8. THE package SHALL be an add-on to Kiro's spec flow and SHALL NOT replace it.
+
+## Requirement 9: Preview, Copy for Kiro, Download ZIP
+**User story:** As a user, I want to see the files and get them into my repo in one step.
+
+1. WHEN the package is ready, THE app SHALL list every file and show its content on screen.
+2. THE result screen SHALL show "Copy for Kiro" as the primary button and "Download ZIP" as the secondary button.
+3. WHEN the user clicks "Copy for Kiro", THE app SHALL copy ONE prompt to the clipboard that tells Kiro to create every package file at its exact path with its exact content.
+4. THE prompt SHALL contain every file path and every file's full content, unchanged.
+5. IF the clipboard is not available, THEN THE app SHALL show the prompt in a selectable text box.
+6. WHEN the user clicks "Download ZIP", THE app SHALL produce one ZIP (JSZip) with the same files, paths and content.
+
+## Requirement 10: Audio, motion and accessibility
+1. THE app SHALL start audio only after the user's click, at a low default volume.
+2. THE app SHALL offer a mute button that silences all sound at once.
+3. WHERE the user prefers reduced motion, THE app SHALL skip or shorten curtain and ghost animations.
+4. THE app SHALL show all UI text in English.
+
+## Requirement 11: Platform and deploy
+1. THE app SHALL be built with Vite + TypeScript, with no UI framework.
+2. THE app SHALL run fully in the browser with no backend, AI calls or API keys.
+3. THE repo SHALL deploy a static build to GitHub Pages via GitHub Actions, with Vite `base` set to `/kiroween-ghost-impresario/`.
+4. THE repo SHALL NOT contain secrets.
+
+## Requirement 12: Tests
+1. THE repo SHALL test the Engine with Vitest.
+2. THE repo SHALL test the classifier with fast-check properties, at least:
+   - determinism: same input, same verdict;
+   - any single repeated character -> NONSENSE;
+   - any string with no letters -> NONSENSE;
+   - any dodge phrase alone (any case, extra spaces) -> DODGE;
+   - a CLEAR answer always resets the streak to zero.
+
+## Requirement 13: PlantPal end-to-end demo
+**User story:** As the team, I want the demo run as a test, so that the live demo cannot break silently.
+
+1. THE repo SHALL store the PlantPal scenario in `tests/fixtures/plantpal.ts`: 13 ordered steps, each with slot, answer, expected reaction and, where one fires, the probe id.
+2. THE scenario SHALL be:
+
+| # | Slot | Answer | Expected |
+|---|---|---|---|
+| 1 | PLAY | an app | DISAPPOINTED |
+| 2 | PLAY | idk, you decide | FURIOUS (dodge + escalation) |
+| 3 | PLAY | PlantPal: neighbors in one building water each other's plants when someone travels. | APPROVE |
+| 4 | AUDIENCE | everyone | DISAPPOINTED |
+| 5 | AUDIENCE | Apartment residents who travel for work. | APPROVE |
+| 6 | MAIN SCENE | Post a trip, a neighbor accepts, gets watering reminders. | IRRITATED + failure probe |
+| 7 | MAIN SCENE | Each watering day the neighbor sends a photo check-in; if missed, a backup neighbor is pinged. | APPROVE |
+| 8 | BOUNDARIES | No payments, no chat, one building only. | APPROVE |
+| 9 | PROPS | Trips and check-in photos. | IRRITATED + where-does-data-live probe |
+| 10 | PROPS | Stored in the building's account; only the owner and the sitter see a trip's photos. | APPROVE |
+| 11 | FINALE | When it works. | IRRITATED + measurable-test probe |
+| 12 | FINALE | A test posts a trip, a neighbor accepts, and three check-ins complete. | APPROVE |
+| 13 | CONFIRM | yes | SCRIPT APPROVED, package generated |
+
+3. THE Vitest test `tests/plantpal.e2e.test.ts` SHALL feed every answer through the Engine, with no UI, and assert the exact reaction sequence, the slot asked at each step, and each fired probe.
+4. THE test SHALL assert the run ends with the script approved and the slug `plantpal`.
+5. THE test SHALL assert the ZIP contains every file from Requirement 8, with the same content as the package.
+6. THE test SHALL assert the "Copy for Kiro" prompt contains every file path and every file's full content.
+7. IF any step differs from the fixture, THEN `npm test` SHALL fail and name the step.
+
+## Requirement 14: Demo mode for judges
+**User story:** As a judge, I want to watch a full run without typing.
+
+1. WHERE the URL has `?demo=plantpal`, THE app SHALL auto-play the PlantPal fixture after "Enter the theatre" is clicked.
+2. WHILE the demo plays, THE app SHALL type each answer into the input with a typing animation, then submit it through the same path as a real answer.
+3. THE demo SHALL pause after each reaction so the face, sound and line can be seen.
+4. WHERE the user prefers reduced motion, THE demo SHALL show each answer at once instead of typing it.
+5. WHEN the demo ends, THE app SHALL show the normal result screen with both buttons.
+6. THE demo and the e2e test SHALL use the same fixture file, so they cannot drift apart.

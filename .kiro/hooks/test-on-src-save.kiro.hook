@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Test on src save",
+  "description": "When a file under src/ is saved, run npm test and report the result in one line (failing test names only).",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/**/*"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A file under src/ was saved. Run `npm test` (it runs `vitest run`, no watch mode). Reply with exactly ONE line and nothing else: if all tests pass, write `Tests: all passed (N)`. If any fail, write `Tests: FAILED - ` followed by the failing test names only, separated by `; `. Do not explain, do not fix anything, do not edit any file."
+  }
+}

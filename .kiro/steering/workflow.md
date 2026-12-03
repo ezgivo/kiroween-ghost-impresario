@@ -1,0 +1,27 @@
+---
+inclusion: always
+---
+
+# How we build THIS repo
+
+Separate from the package template in `package.md`.
+
+## Acts
+- `tasks.md` is grouped into acts, the same method the app teaches.
+
+## "/next" (or "next act")
+1. Take the next unfinished act.
+2. In conductor mode, hand Act 2 tasks to parallel workers. Run Act 1 and Act 3 sequentially.
+3. Run `npm test`.
+4. Update `STATUS.md` at the repo root.
+5. Commit with message `Act N: <summary>`.
+6. STOP and show the user what was done.
+
+## Never
+- Never edit files in `public/assets/`.
+- Never add `.kiro` to `.gitignore`.
+
+## Style
+- Short replies, step by step.
+- Say what you did and why in 1-2 lines.
+- Code comments: short and educational.
