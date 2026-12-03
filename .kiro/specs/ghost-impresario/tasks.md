@@ -143,7 +143,7 @@ Each task lists **Files** (the only files it may create or edit) and **Done when
 
 - [x] **5.1 Layout**
   - Files: `src/ui/stage.css`, `src/style.css`, `tests/a11y.test.ts`
-  - Notes: Requirement 18. Chat left 40%, ghost right 85vh behind its edge, blurred translucent panel, stage image full background, mobile unchanged.
+  - Notes: Requirement 18. Chat left 40%, ghost right 98vh behind its edge, blurred translucent panel, stage image full background, mobile unchanged.
   - Done when: a test computes worst-case panel contrast >= 4.5:1; screenshots at 1440x900 and 390x844 look right.
 
 - [x] **5.2 Ghost layers and motion**

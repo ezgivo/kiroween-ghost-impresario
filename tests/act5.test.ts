@@ -122,6 +122,6 @@ describe('layout contrast', () => {
   it('puts the chat on the left and the ghost behind its edge', () => {
     expect(css).toMatch(/#chat\s*\{[^}]*left:\s*var\(--gap\)/);
     expect(css).toMatch(/backdrop-filter:\s*blur/);
-    expect(css).toMatch(/#ghost\s*\{[^}]*height:\s*min\(85vh/);
+    expect(css).toMatch(/#ghost\s*\{[^}]*height:\s*min\(98vh/);
   });
 });

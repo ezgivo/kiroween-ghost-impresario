@@ -281,7 +281,7 @@ When done, list the files you created.
 ### Layout (desktop > 640px)
 - `#stage` is fixed full screen. The stage image is `#stage::before` (it fades in over 2.5 s).
 - `#chat`: `left: 1.5rem; top/bottom: 1.5rem; width: clamp(20rem, 40vw, 40rem)`. Background `rgba(27,22,38,.86)` plus `backdrop-filter: blur(10px)`. Worst case (panel over a white pixel) still gives text contrast above 4.5:1; a test computes it.
-- `#ghost`: bottom aligned, `height: min(85vh, 90vw)`, aspect 896/1200, `left` = chat right edge minus 5rem, so he sits partly behind the chat (chat has the higher z-index).
+- `#ghost`: bottom aligned, `height: min(98vh, 100vw)`, aspect 896/1200, `left` = chat right edge minus 8rem, so he sits partly behind the chat (chat has the higher z-index).
 - Mobile (<= 640px): ghost on top 45%, chat bottom sheet 55%, as in Act 4.
 
 ### Ghost DOM and motion (`src/ui/ghost.ts`, `ghost.css`)

@@ -209,7 +209,7 @@ No backend, no AI calls, no API keys. All logic is rule-based and deterministic.
 **User story:** As a visitor, I want the ghost big and the chat beside him, so that the theatre feels like a stage and the chat stays easy to read.
 
 1. WHERE the viewport is wider than 640px, THE chat panel SHALL sit on the left, about 40% of the width, full height with a margin around it.
-2. WHERE the viewport is wider than 640px, THE ghost SHALL sit on the right, about 85% of the viewport height, and SHALL overlap behind the right edge of the chat panel.
+2. WHERE the viewport is wider than 640px, THE ghost SHALL sit on the right, about 98% of the viewport height, and SHALL overlap behind the right edge of the chat panel.
 3. THE chat panel background SHALL be dark and semi-transparent with a soft blur, so the ghost shows through a little.
 4. THE chat text SHALL reach a contrast of at least 4.5:1 even where the panel sits over the brightest part of the stage.
 5. THE stage image SHALL fill the whole background.
