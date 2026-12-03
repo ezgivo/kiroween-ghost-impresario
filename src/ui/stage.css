@@ -1,5 +1,7 @@
 /* Stage view. The curtain slides away when .is-open is added. */
+#stage { position: fixed; inset: 0; padding: 0; min-height: 0; overflow: hidden; }
 #curtain {
+  z-index: 5;
   transition: transform 1.2s ease-in-out, visibility 0s 1.2s;
 }
 #curtain.is-open {
@@ -8,11 +10,121 @@
   pointer-events: none;
 }
 
-#line {
-  min-height: 3em;
+/* Ghost fills the space above the chat panel. */
+#ghost {
+  position: absolute;
+  inset: 0 0 45% 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 3rem;
 }
 
-/* Reduced motion: the curtain just opens, no slide. */
+/* Chat panel: bottom 45% on desktop, full-width bottom sheet on mobile. */
+#chat {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 0;
+  width: min(100%, 860px);
+  height: 45%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+}
+#curtain.is-open ~ #chat { animation: panel-rise 0.8s ease-out; }
+@media (max-width: 640px) {
+  #chat { height: 55%; width: 100%; }
+  #ghost { bottom: 55%; }
+}
+
+#history {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.25rem;
+}
+
+.msg { display: flex; gap: 0.5rem; max-width: 85%; animation: msg-in 0.35s ease-out; }
+.msg--ghost { align-self: flex-start; align-items: flex-start; }
+.msg--user { align-self: flex-end; flex-direction: row-reverse; }
+.avatar, .avatar-img {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: var(--bg);
+  display: grid;
+  place-items: center;
+  object-fit: cover;
+}
+.bubble {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--bg-stage);
+  color: var(--fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.msg--ghost .bubble { font-style: italic; }
+.msg--user .bubble { background: var(--user-bg); font-style: normal; }
+
+/* Typing indicator with three bouncing dots. */
+.typing { margin: 0; color: var(--muted); font-style: italic; }
+.dots i {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: dot 1s ease-in-out infinite;
+}
+.dots i:nth-child(2) { animation-delay: 0.15s; }
+.dots i:nth-child(3) { animation-delay: 0.3s; }
+
+#answer-form { display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; }
+#answer-form label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+#answer-input {
+  flex: 1 1 12rem;
+  font: inherit;
+  line-height: 1.4;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  resize: none;
+  min-height: calc(3 * 1.4em + 1rem); /* 3 rows */
+  max-height: calc(8 * 1.4em + 1rem); /* about 8 rows, then it scrolls */
+  overflow-y: auto;
+}
+#answer-form button { align-self: flex-end; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+@keyframes msg-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes dot { 0%, 100% { transform: translateY(0); opacity: 0.4; } 50% { transform: translateY(-4px); opacity: 1; } }
+@keyframes panel-rise { from { transform: translate(-50%, 30px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+/* Reduced motion: no slide, fade, dots or rise. Everything just appears. */
 @media (prefers-reduced-motion: reduce) {
-  #curtain { transition: none; animation: none; }
+  #curtain, .msg, .dots i, #chat { transition: none; animation: none; }
+  #curtain.is-open ~ #chat { animation: none; }
 }

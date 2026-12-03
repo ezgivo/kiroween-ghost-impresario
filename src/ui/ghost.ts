@@ -30,7 +30,11 @@ export function createGhost(root: HTMLElement, play: (file: string) => void): Gh
     const { image, sound } = REACTIONS[r];
     img.classList.remove('ghost--placeholder');
     img.dataset.reaction = r;
+    // Remove, reflow, add: restarts the one-shot flicker / shake on a repeat reaction.
+    img.classList.remove('is-furious', 'is-thunder');
+    void img.offsetWidth;
     img.classList.toggle('is-furious', r === 'FURIOUS');
+    img.classList.toggle('is-thunder', r === 'DISAPPOINTED'); // thunder rumbles on this one
     img.src = import.meta.env.BASE_URL + 'assets/images/' + image;
     if (sound) play(sound);
   }

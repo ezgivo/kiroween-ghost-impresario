@@ -1,4 +1,4 @@
-// Demo mode: types the PlantPal fixture into the REAL input and submits the real form,
+// Demo mode: types the PlantPal fixture into the REAL textarea and submits the real form,
 // so the demo runs the same code path as a human.
 import { plantpal } from '../../tests/fixtures/plantpal';
 
@@ -8,7 +8,7 @@ const PAUSE_MS = 1800; // time to read the ghost's reaction
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export async function runDemo(form: HTMLFormElement, reducedMotion: boolean): Promise<void> {
-  const input = form.querySelector<HTMLInputElement>('input')!;
+  const input = form.querySelector<HTMLTextAreaElement>('#answer-input')!;
   await sleep(PAUSE_MS / 2); // let the curtain open first
   for (const step of plantpal) {
     if (reducedMotion) {

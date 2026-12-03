@@ -11,9 +11,12 @@ import { toScript } from './engine/script';
 import { buildPackage } from './package/build';
 import { buildKiroPrompt } from './package/kiroPrompt';
 import { buildZip } from './package/zip';
+import { closing } from './engine/lines';
+import { REACTIONS } from './ui/ghost';
 import { runDemo } from './demo/autoplay';
 
 const RESULT_DELAY_MS = 1500; // time to read "I will stage it" before the result
+const THINK_MS = 700; // "He is listening..." pause before his line appears
 
 const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,8 +46,13 @@ export function initApp(): void {
     onSubmit: (text) => {
       const r = answer(state, text);
       state = r.state;
-      ghost.setReaction(r.reaction);
-      stage.say(r.line);
+      ghost.setReaction(r.reaction); // face and sound react at once
+      stage.setTyping(true);
+      // His words follow after a short pause, like a real chat.
+      setTimeout(() => {
+        stage.setTyping(false);
+        stage.say(r.line);
+      }, THINK_MS);
       if (state.phase === 'APPROVED') setTimeout(showResult, RESULT_DELAY_MS);
     },
   });
@@ -65,6 +73,12 @@ export function initApp(): void {
         URL.revokeObjectURL(url);
       },
     });
+    // Closing line: approve face + cane tap, as a chat message above the buttons.
+    const closingImg = $<HTMLImageElement>('closing-img');
+    closingImg.addEventListener('error', () => (closingImg.hidden = true)); // missing art: no broken icon
+    closingImg.src = import.meta.env.BASE_URL + 'assets/images/' + REACTIONS.APPROVE.image;
+    $('closing-line').textContent = closing();
+    audio.play(REACTIONS.APPROVE.sound!);
     $('copy-btn').focus(); // keyboard users land on the primary action
   }
 
@@ -78,7 +92,7 @@ export function initApp(): void {
     stage.openCurtain();
     stage.say(start().line);
     ghost.setReaction('WAITING');
-    stageEl.querySelector<HTMLInputElement>('input')!.focus();
+    $('answer-input').focus();
     // Unknown ?demo= values are ignored.
     if (new URLSearchParams(location.search).get('demo') === 'plantpal') {
       void runDemo($<HTMLFormElement>('answer-form'), prefersReducedMotion());

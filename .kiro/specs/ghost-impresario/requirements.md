@@ -172,3 +172,33 @@ No backend, no AI calls, no API keys. All logic is rule-based and deterministic.
 4. WHERE the user prefers reduced motion, THE demo SHALL show each answer at once instead of typing it.
 5. WHEN the demo ends, THE app SHALL show the normal result screen with both buttons.
 6. THE demo and the e2e test SHALL use the same fixture file, so they cannot drift apart.
+
+---
+
+## Requirement 15: Chat panel (Act 4)
+**User story:** As a user, I want the interview to read like a chat, so that I can see the whole conversation while the ghost stays in view.
+
+1. THE stage SHALL show the ghost in the top part and a chat panel over the bottom part: about 45% of the screen height on desktop, a full-width bottom sheet on mobile (width up to 640px).
+2. THE chat panel SHALL show a scrollable history. Ghost lines SHALL be left-aligned messages with a small ghost avatar. User answers SHALL be right-aligned.
+3. WHEN a message is added, THE history SHALL scroll to the newest message.
+4. THE answer field SHALL be a labelled textarea (`#answer-input`) with 3 rows minimum that grows with its text up to about 8 rows, then scrolls.
+5. WHEN the user presses Enter, THE app SHALL send the answer. WHEN the user presses Shift+Enter, THE textarea SHALL add a new line. THE panel SHALL also have a Send button.
+6. WHILE the ghost reacts to an answer, THE panel SHALL show a typing indicator, "He is listening...".
+7. THE panel SHALL use the dark theatre palette, parchment text and gold borders, and SHALL NOT use third-party logos, names or icons. THE avatar SHALL be inline SVG or the existing ghost image.
+8. THE history SHALL be an `aria-live="polite"` log, and every control SHALL work by keyboard with a visible focus ring and text contrast of at least 4.5:1.
+9. THE existing ids, `onTyping` / `onSubmit` behavior, classifier and escalation SHALL NOT change.
+10. WHEN demo mode runs, THE app SHALL type each answer into the real textarea.
+
+## Requirement 16: Closing line (Act 4)
+**User story:** As a user, I want the ghost to hand me the package in his own words, so that the next step is clear.
+
+1. WHEN the package is ready, THE ghost SHALL say as a chat message: "Take this and open it in Kiro. My crew will know what to do."
+2. WHEN he says it, THE app SHALL show the APPROVE image and play `sfx-cane-tap.mp3`.
+3. THE "Copy for Kiro" and "Download ZIP" buttons SHALL sit directly under that message.
+4. THE PlantPal e2e test SHALL assert the closing line.
+
+## Requirement 17: Animations (Act 4)
+**User story:** As a visitor, I want small motion cues, so that the theatre feels alive and the ghost's mood is readable.
+
+1. THE app SHALL animate, with CSS and JS only and no new assets: curtain opening, ghost idle float, flicker on FURIOUS, shake on thunder (DISAPPOINTED), message fade-in, typing dots.
+2. WHERE the user prefers reduced motion, THE app SHALL turn off every one of these animations and transitions.

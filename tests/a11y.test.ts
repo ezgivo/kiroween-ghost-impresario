@@ -36,6 +36,25 @@ describe('accessibility', () => {
     expect(document.querySelector(`label[for="${input.id}"]`)).not.toBeNull();
   });
 
+  it('the answer field is a textarea with 3 rows', () => {
+    const ta = document.getElementById('answer-input') as HTMLTextAreaElement;
+    expect(ta.tagName).toBe('TEXTAREA');
+    expect(ta.rows).toBe(3);
+  });
+
+  it('the chat history is a polite live log', () => {
+    const h = document.getElementById('history')!;
+    expect(h.getAttribute('role')).toBe('log');
+    expect(h.getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('chat panel text reaches contrast 4.5:1', () => {
+    for (const bg of ['panel', 'user-bg', 'bg-stage']) {
+      expect(contrast(cssVar('fg'), cssVar(bg)), bg).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrast(cssVar('muted'), cssVar('panel'))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('the ghost line is a polite live region', () => {
     expect(document.getElementById('line')!.getAttribute('aria-live')).toBe('polite');
   });
@@ -48,7 +67,7 @@ describe('accessibility', () => {
   it('focus goes to "Copy for Kiro" on the result screen', () => {
     document.getElementById('enter-btn')!.click();
     for (const s of plantpal) {
-      (document.getElementById('answer-input') as HTMLInputElement).value = s.answer;
+      (document.getElementById('answer-input') as HTMLTextAreaElement).value = s.answer;
       document.getElementById('answer-form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     }
     vi.advanceTimersByTime(2000);
@@ -56,7 +75,7 @@ describe('accessibility', () => {
   });
 
   it('every control is a native, keyboard-usable element', () => {
-    const controls = document.querySelectorAll('button, input');
+    const controls = document.querySelectorAll('button, input, textarea');
     expect(controls.length).toBeGreaterThan(0);
     controls.forEach((c) => expect((c as HTMLElement).tabIndex, c.outerHTML).toBeGreaterThanOrEqual(0));
   });

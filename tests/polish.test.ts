@@ -15,6 +15,14 @@ describe('visual polish', () => {
     expect(ghost.img.classList.contains('is-furious')).toBe(false);
   });
 
+  it('DISAPPOINTED adds .is-thunder (shake); other reactions remove it', () => {
+    const ghost = createGhost(document.createElement('div'), () => {});
+    ghost.setReaction('DISAPPOINTED');
+    expect(ghost.img.classList.contains('is-thunder')).toBe(true);
+    ghost.setReaction('IRRITATED');
+    expect(ghost.img.classList.contains('is-thunder')).toBe(false);
+  });
+
   it('every reaction shows the placeholder when its image is missing', () => {
     const ghost = createGhost(document.createElement('div'), () => {});
     for (const r of REACTIONS) {
@@ -43,5 +51,8 @@ describe('visual polish', () => {
     expect(stage).toMatch(/#curtain[^{]*\{[^}]*transition/);
     expect(ghost).toMatch(/@keyframes float/);
     expect(ghost).toMatch(/\.is-furious[^{]*\{[^}]*animation/);
+    expect(ghost).toMatch(/@keyframes shake/);
+    expect(stage).toMatch(/@keyframes msg-in/);
+    expect(stage).toMatch(/@keyframes dot/);
   });
 });

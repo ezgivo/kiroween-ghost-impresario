@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 
 function submit(text: string) {
-  const input = document.querySelector<HTMLInputElement>('#answer-input')!;
+  const input = document.querySelector<HTMLTextAreaElement>('#answer-input')!;
   input.value = text;
   document.querySelector<HTMLFormElement>('#answer-form')!.dispatchEvent(
     new Event('submit', { bubbles: true, cancelable: true }),
@@ -39,6 +39,28 @@ describe('app wiring', () => {
     expect(img.dataset.reaction).toBe('LISTENING');
     submit('an app');
     expect(img.dataset.reaction).toBe('DISAPPOINTED');
+  });
+
+  it('shows "He is listening..." while the ghost reacts, then his line', () => {
+    document.getElementById('enter-btn')!.click();
+    submit('an app');
+    expect(document.getElementById('typing')!.hidden).toBe(false);
+    vi.advanceTimersByTime(800);
+    expect(document.getElementById('typing')!.hidden).toBe(true);
+    const bubbles = [...document.querySelectorAll('#history .bubble')].map((b) => b.textContent);
+    expect(bubbles[1]).toBe('an app'); // user answer, right after the first question
+    expect(bubbles.length).toBe(3);
+  });
+
+  it('closing line sits right above the two buttons on the result screen', () => {
+    document.getElementById('enter-btn')!.click();
+    for (const step of plantpal) submit(step.answer);
+    vi.advanceTimersByTime(2000);
+    expect(document.getElementById('closing-line')!.textContent).toBe(
+      'Take this and open it in Kiro. My crew will know what to do.',
+    );
+    const order = [...document.querySelectorAll('#result #closing-line, #result #copy-btn, #result #zip-btn')].map((e) => e.id);
+    expect(order).toEqual(['closing-line', 'copy-btn', 'zip-btn']);
   });
 
   it('mute button toggles its label', () => {

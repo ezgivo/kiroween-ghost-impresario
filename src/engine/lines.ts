@@ -60,3 +60,4 @@ export const confirm = (name: string, audience: string, boundaries: string): str
   `So: ${name}, for ${audience}, without ${boundaries}. Yes?`;
 export const approve = (): string => 'Hmm. ...I will stage it.';
 export const hmm = (nextQuestion: string): string => `Hmm. ${nextQuestion}`;
+export const closing = (): string => 'Take this and open it in Kiro. My crew will know what to do.';

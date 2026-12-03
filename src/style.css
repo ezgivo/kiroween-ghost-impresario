@@ -8,6 +8,8 @@
   --curtain: #5a0f1a;
   --ghost-glow: #bfe8ff;
   --focus: #ffd866;
+  --panel: #1b1626; /* chat panel */
+  --user-bg: #2a2236; /* user bubbles */
   --font: Georgia, 'Times New Roman', serif;
 }
 
@@ -34,7 +36,7 @@ button {
   padding: 0.5rem 1rem;
   cursor: pointer;
 }
-button:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, #history:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 #mute-btn { position: fixed; top: 0.75rem; right: 0.75rem; z-index: 10; }
 

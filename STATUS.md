@@ -1,7 +1,7 @@
 # STATUS: The Ghost Impresario
 
-**Current act:** done (all 3 acts complete)
-**Last update:** 2026-12-03, Act 3 done
+**Current act:** done (Act 4 complete)
+**Last update:** 2026-12-04, Act 4 done
 
 Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 
@@ -30,17 +30,25 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - [x] 3.6 Visual polish
 - [x] 3.7 Release
 
+## Act 4: UI upgrade (sequential)
+- [x] 4.1 Chat panel
+- [x] 4.2 Closing line
+- [x] 4.3 Animations
+- [x] 4.4 Release
+
 ## Test log
 | Act | `npm test` | Commit |
 |---|---|---|
 | Act 1 | pass (2 files, 6 tests); build ok | see git log |
 | Act 2 | pass (13 files, 84 tests); build ok | see git log |
 | Act 3 | pass (19 files, 132 tests); typecheck ok; build ok; preview 200 | see git log |
+| Act 4 | pass (19 files, 144 tests); typecheck ok; build ok | see git log |
 
 ## What was built
 - **Act 1:** Vite + TypeScript scaffold, engine types, word lists, text helpers, page skeleton and theme CSS.
 - **Act 2:** answer classifier and probes, escalation and ghost lines, package templates and builder (8 files), Copy-for-Kiro prompt, ZIP, audio manager, ghost / stage / result views, GitHub Pages workflow.
 - **Act 3:** interview reducer and script, PlantPal end-to-end test (now run), app wiring (lobby, curtain, interview, result), `?demo=plantpal` autoplay, accessibility checks, curtain / float / flicker animations, README.
+- **Act 4:** chat panel (history, avatar, auto-growing textarea, typing indicator), closing line on the result screen, shake on thunder, message fade-in, typing dots, panel rise.
 
 ## Test results
 - `npm test`: 19 files, 132 tests pass (includes PlantPal e2e, fast-check properties, jsdom UI tests, demo with fake timers).
@@ -59,6 +67,12 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - Act 3: `initApp()` is exported from `main.ts` and only auto-runs outside tests. `tests/helpers.ts` loads the real `index.html` into jsdom.
 - Act 3: `tasks.md` text for 3.2 and 3.7 updated to match D4 and D5.
 - Act 3: the curtain is one panel that slides left, not two halves (`index.html` has one `#curtain`).
+- **Act 4 (A4-1):** `#line` stays as a hidden, `aria-hidden` mirror of the latest ghost line so the old id and tests hold. The history is what screen readers announce.
+- **Act 4 (A4-2):** the reaction (face, sound) happens at once; his chat line appears 700 ms later, after "He is listening...". The engine is untouched.
+- **Act 4 (A4-3):** the result screen still replaces the stage. The closing line is a chat bubble with the approve image on that screen, above the two buttons. Cane tap plays then too (the APPROVE reaction already tapped on the last answer).
+- **Act 4 (A4-4):** empty sends show "..." in the user bubble. Enter on an empty box still sends and the engine calls it nonsense, as before.
+- **Act 4 (A4-5):** the avatar is my own inline SVG. No new asset files. Thunder shake is on DISAPPOINTED (the face that plays `sfx-thunder.mp3`).
+- **Act 4 (A4-6):** new CSS variables `--panel` and `--user-bg`; the ghost image is capped at 48vh to leave room for the panel.
 
 ## Check by hand
 - Push to GitHub, enable Pages (Settings > Pages > Source: GitHub Actions), open the live URL and `?demo=plantpal`.
@@ -68,3 +82,9 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - Run it with reduced motion on (no slide, float or flicker; demo answers appear at once).
 - Paste "Copy for Kiro" into Kiro and confirm it creates all 8 files.
 - Click "Download ZIP" and open the ZIP.
+- Act 4: on desktop, the chat panel fills the bottom ~45% and the ghost stays visible above it.
+- Act 4: on a phone-sized window (under 640px), the panel is a full-width bottom sheet and the textarea is not cut off.
+- Act 4: Enter sends, Shift+Enter adds a line, the textarea grows to about 8 rows then scrolls.
+- Act 4: watch the animations: curtain, ghost float, flicker on FURIOUS, shake on DISAPPOINTED, message fade-in, typing dots, panel rise. Then turn on reduced motion and confirm all stop.
+- Act 4: finish an interview and check the closing line, approve image and the two buttons right under it.
+- Act 4: run `?demo=plantpal` and watch it type into the textarea.

@@ -4,6 +4,7 @@ Run with `/next` (see `.kiro/steering/workflow.md`).
 - **Act 1**: sequential. Lays the shared ground every later task needs.
 - **Act 2**: `[parallel]`. No two tasks touch the same file. Hand them to conductor workers.
 - **Act 3**: sequential. Integration, end-to-end test, demo, accessibility, polish.
+- **Act 4**: sequential. UI upgrade: chat panel, closing line, animations.
 
 Each task lists **Files** (the only files it may create or edit) and **Done when** (the proof).
 
@@ -112,3 +113,26 @@ Each task lists **Files** (the only files it may create or edit) and **Done when
   - Files: `README.md`, `STATUS.md`
   - Notes: how to run, how to demo (`?demo=plantpal`), live Pages link.
   - Done when: `npm test` and `npm run build` pass, `npm run typecheck` passes, and the local preview serves `/kiroween-ghost-impresario/?demo=plantpal` with HTTP 200. The live Pages URL works after the owner pushes and enables Pages.
+
+---
+
+## Act 4: UI upgrade (sequential)
+
+- [x] **4.1 Chat panel**
+  - Files: `index.html`, `src/ui/stage.ts`, `src/ui/stage.css`, `src/main.ts`, `src/demo/autoplay.ts`, `src/style.css`, `tests/stage.test.ts`, `tests/app.test.ts`, `tests/a11y.test.ts`
+  - Notes: Requirement 15. Keep every id. Textarea replaces the input. Classifier and escalation untouched.
+  - Done when: tests prove Enter sends, Shift+Enter does not, user and ghost messages appear in order, the typing indicator toggles, the textarea has a label, the history is `aria-live`, panel colors reach 4.5:1.
+
+- [x] **4.2 Closing line**
+  - Files: `src/engine/lines.ts`, `index.html`, `src/main.ts`, `src/ui/result.css`, `tests/plantpal.e2e.test.ts`, `tests/app.test.ts`
+  - Notes: Requirement 16. Add `closing()`. Result screen shows the message with the approve image above the two buttons; cane tap plays. Only the e2e addition is allowed; no existing assertion changes.
+  - Done when: the e2e test asserts the closing line text, and the app test finds `#closing-line` before `#copy-btn` and `#zip-btn`.
+
+- [x] **4.3 Animations**
+  - Files: `src/ui/ghost.ts`, `src/ui/ghost.css`, `src/ui/stage.css`, `tests/polish.test.ts`
+  - Notes: Requirement 17. Add shake on DISAPPOINTED, message fade-in, typing dots. Keep curtain, float and flicker.
+  - Done when: `tests/polish.test.ts` proves DISAPPOINTED adds `.is-thunder`, the keyframes exist, and every CSS file turns animation and transition off under reduced motion.
+
+- [x] **4.4 Release**
+  - Files: `STATUS.md`
+  - Done when: `npm test`, `npm run typecheck`, `npm run build` pass; STATUS.md updated; commit `Act 4: chat panel`.

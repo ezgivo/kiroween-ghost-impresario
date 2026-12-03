@@ -8,6 +8,7 @@ import { toScript } from '../src/engine/script';
 import { buildPackage } from '../src/package/build';
 import { buildZip } from '../src/package/zip';
 import { buildKiroPrompt } from '../src/package/kiroPrompt';
+import { closing } from '../src/engine/lines';
 import { plantpal, PLANTPAL_SLUG } from './fixtures/plantpal';
 
 // Listed here on purpose (not imported) so the test checks the real contract.
@@ -53,6 +54,11 @@ describe('PlantPal end-to-end', () => {
   it('ends with the script approved', () => {
     expect(state.phase).toBe('APPROVED');
     expect(toScript(state).slug).toBe(PLANTPAL_SLUG);
+  });
+
+  // Act 4: once approved, the ghost hands over the package with this exact line.
+  it('the ghost says the closing line', () => {
+    expect(closing()).toBe('Take this and open it in Kiro. My crew will know what to do.');
   });
 
   const files = buildPackage(toScript(state));

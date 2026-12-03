@@ -193,7 +193,7 @@ When done, list the files you created.
 
 ### Screens
 1. **Lobby**: dark stage, closed curtain, "Enter the theatre" button.
-2. **Stage**: curtain halves slide apart, ghost image, speech line (also `aria-live="polite"`), one text input + "Answer" button.
+2. **Stage**: curtain halves slide apart, ghost image, speech line (also `aria-live="polite"`), chat panel (see Chat panel).
 3. **Result**: file list (left), selected file preview in `<pre>` (right), "Copy for Kiro" (primary), "Download ZIP" (secondary).
 4. **Mute** button fixed in a corner on all screens.
 
@@ -208,12 +208,32 @@ When done, list the files you created.
 - Volumes: effects 0.35, ambience 0.12. Mute sets all to 0 and remembers in `localStorage`.
 - Every `play()` is wrapped: a missing file or a blocked play is ignored silently.
 
+### Chat panel (Act 4)
+- `index.html` `#stage`: `#curtain`, `#ghost` (top), then `#chat` (panel) holding `#history` (`role="log"`, `aria-live="polite"`), `#typing`, and `#answer-form` with a labelled `<textarea id="answer-input" rows="3">` and a Send button. `#line` stays as a visually hidden, `aria-hidden` mirror of the latest ghost line (old contract; the history is what is announced).
+- `stage.ts`: `say(text)` adds a ghost message (inline-SVG avatar, `textContent` only). Submit adds a right-aligned user message, then calls `onSubmit`. `setTyping(on)` shows `#typing`. Enter sends through `form.requestSubmit()`; Shift+Enter and IME composition are left alone. The textarea grows from its `scrollHeight`; CSS sets min 3 rows, max 8 rows.
+- `main.ts`: the reaction (face, sound, state) is applied at once. The ghost line shows after a 700 ms "He is listening..." pause (`THINK_MS`).
+- Layout: `#stage` fills the viewport. `#chat` is absolute at the bottom, 45% high (50% under 640px, full width, rounded top). `#ghost` fills the space above it.
+
+### Closing line (Act 4)
+- `lines.ts` has `closing()`. When the package is built, `#result` shows `#closing` (approve image + bubble with the line) above the two buttons, and plays `sfx-cane-tap.mp3`. The result screen still replaces the stage.
+
+### Animations (Act 4)
+- Kept from 3.6: curtain slide, ghost float, FURIOUS flicker. Added: shake on DISAPPOINTED (`.is-thunder`, restarted by removing the class, forcing a reflow, adding it again), message fade-in, typing dots, chat panel rise.
+- Every `@keyframes` file ends with one `prefers-reduced-motion` block: `animation: none; transition: none`.
+
+### Lines table (ghost lines that are not per-slot)
+| Moment | Line |
+|---|---|
+| Confirm yes | "Hmm. ...I will stage it." |
+| Package ready (closing) | "Take this and open it in Kiro. My crew will know what to do." |
+| Typing indicator | "He is listening..." (UI text, not a ghost line) |
+
 ### Reduced motion
 - `@media (prefers-reduced-motion: reduce)`: no curtain slide (it just opens), no ghost float, demo shows answers at once.
 
 ### Demo (`autoplay.ts`)
 - Active only with `?demo=plantpal`. The Enter click is still needed (browsers block audio without it).
-- For each fixture step: type the answer into the real input (35 ms per char), submit through the same handler as a human, wait 1.8 s.
+- For each fixture step: type the answer into the real textarea (35 ms per char), submit through the same handler as a human, wait 1.8 s.
 - Ends on the normal result screen.
 
 ## Error handling
