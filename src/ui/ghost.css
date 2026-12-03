@@ -1,55 +1,109 @@
-/* Black-background art + screen blend = translucent ghost. */
+/* Ghost rendering. Only transform and opacity move, so nothing reflows.
+   Black-background art + screen blend = translucent ghost. */
+.ghost-float, .ghost-rig, .ghost-fx { position: relative; width: 100%; height: 100%; }
+
+/* Two stacked layers: the visible one is opaque, the other waits at 0 and they crossfade. */
 .ghost {
-  display: block;
-  max-width: 100%;
-  max-height: 48vh;
-  margin: 0 auto;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
 }
+.ghost.is-visible { opacity: 1; }
 
 /* Fallback when the image fails: a CSS ghost shape, tinted per reaction. */
 .ghost--placeholder {
+  inset: auto;
+  left: calc(50% - 80px);
+  bottom: 12%;
   width: 160px;
   height: 220px;
   background: var(--ghost-glow, #bfe8ff);
   border-radius: 80px 80px 12px 12px;
-  opacity: 0.55;
   /* hide the broken-image icon and alt text */
   font-size: 0;
   color: transparent;
 }
-.ghost--placeholder[data-reaction='APPROVE'] { opacity: 0.8; }
-.ghost--placeholder[data-reaction='DISAPPOINTED'] { transform: rotate(-4deg); }
-.ghost--placeholder[data-reaction='IRRITATED'] { transform: rotate(4deg); background: #e8d28a; }
+.ghost.ghost--placeholder.is-visible { opacity: 0.55; }
+.ghost.ghost--placeholder[data-reaction='APPROVE'].is-visible { opacity: 0.8; }
+.ghost--placeholder[data-reaction='IRRITATED'] { background: #e8d28a; }
 .ghost--placeholder[data-reaction='FURIOUS'] { background: #e86a6a; }
 
-/* Slow float so he looks like he hovers. */
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
+/* Soft glow behind him, breathing slowly. */
+.ghost-glow {
+  position: absolute;
+  inset: 8% -12%;
+  background: radial-gradient(ellipse at 50% 55%, rgba(191, 232, 255, 0.26), transparent 65%);
+  animation: glow 8s ease-in-out infinite;
 }
-.ghost { animation: float 6s ease-in-out infinite; }
-
-/* Anger flickers him like a bad bulb. */
-@keyframes flicker {
-  0%, 100% { opacity: 1; }
-  20% { opacity: 0.35; }
-  40% { opacity: 0.9; }
-  60% { opacity: 0.2; }
-  80% { opacity: 0.8; }
+@keyframes glow {
+  0%, 100% { opacity: 0.55; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.04); }
 }
-.ghost.is-furious { animation: flicker 0.5s steps(2) 3, float 6s ease-in-out infinite; }
 
-/* Thunder shakes him once. */
+/* Idle: three slow cycles with different lengths, so they drift out of step.
+   Individual transform properties (translate, rotate, scale) add up without clashing. */
+.ghost-float {
+  transform-origin: 50% 85%;
+  animation:
+    float 7s ease-in-out infinite,
+    sway 8s ease-in-out infinite,
+    breathe 6.3s ease-in-out infinite;
+}
+@keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -1.6%; } }
+@keyframes sway { 0%, 100% { rotate: -1.5deg; } 50% { rotate: 1.5deg; } }
+@keyframes breathe { 0%, 100% { scale: 1; } 50% { scale: 1.02; } }
+
+/* Held poses ease in and out through a transition, so there is never a jump. */
+.ghost-rig { transition: transform 1.2s cubic-bezier(0.3, 0.1, 0.25, 1); }
+.ghost-rig[data-reaction='LISTENING'] { transform: translateX(-3%) rotate(-1deg); } /* leans toward the chat */
+.ghost-rig[data-reaction='DISAPPOINTED'] { transform: translateY(4%) scale(0.98); transition-duration: 2.6s; } /* sinks slowly */
+
+/* One-shot moves. Each starts and ends at rest, so they settle back by themselves. */
+.ghost-fx.is-approve { animation: nod 1.8s cubic-bezier(0.45, 0, 0.25, 1) 1; }
+@keyframes nod { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(2.4%); } }
+
+.ghost-fx.is-irritated { animation: shake 0.6s ease-in-out 1; }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-8px); }
-  40% { transform: translateX(8px); }
-  60% { transform: translateX(-5px); }
-  80% { transform: translateX(5px); }
+  20% { transform: translateX(-1%); }
+  45% { transform: translateX(1%); }
+  70% { transform: translateX(-0.5%); }
+  85% { transform: translateX(0.3%); }
 }
-.ghost.is-thunder { animation: shake 0.45s ease-in-out 1, float 6s ease-in-out infinite; }
 
+/* Furious: grows, trembles and flickers for about 1.5 s, then settles. */
+.ghost-fx.is-furious {
+  animation:
+    grow 1.6s cubic-bezier(0.3, 0, 0.3, 1) 1,
+    tremble 1.6s ease-in-out 1,
+    flicker 1.5s ease-in-out 1;
+}
+@keyframes grow { 0%, 100% { transform: scale(1); } 25%, 70% { transform: scale(1.07); } }
+@keyframes tremble {
+  0%, 100% { translate: 0 0; }
+  12% { translate: -0.7% 0.2%; }
+  25% { translate: 0.6% -0.2%; }
+  38% { translate: -0.5% 0.3%; }
+  50% { translate: 0.7% 0; }
+  62% { translate: -0.4% -0.2%; }
+  75% { translate: 0.3% 0.1%; }
+}
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  15% { opacity: 0.55; }
+  30% { opacity: 0.95; }
+  45% { opacity: 0.4; }
+  60% { opacity: 0.9; }
+  75% { opacity: 0.6; }
+}
+
+/* Reduced motion: no float, glow, nod, shake or fade. Faces swap at once. */
 @media (prefers-reduced-motion: reduce) {
-  .ghost, .ghost.is-furious, .ghost.is-thunder { animation: none; }
+  .ghost-glow, .ghost-float, .ghost-fx, .ghost-fx.is-approve, .ghost-fx.is-irritated, .ghost-fx.is-furious { animation: none; }
+  .ghost, .ghost-rig { transition: none; }
 }

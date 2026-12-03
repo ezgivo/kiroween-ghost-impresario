@@ -1,7 +1,7 @@
 # STATUS: The Ghost Impresario
 
-**Current act:** done (Act 4 complete)
-**Last update:** 2026-12-04, Act 4 done
+**Current act:** done (Act 5 complete)
+**Last update:** 2026-12-04, Act 5 done
 
 Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 
@@ -36,6 +36,13 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - [x] 4.3 Animations
 - [x] 4.4 Release
 
+## Act 5: layout and motion (sequential)
+- [x] 5.1 Layout
+- [x] 5.2 Ghost layers and motion
+- [x] 5.3 Chat, curtain, dust
+- [x] 5.4 Pace and speed option
+- [x] 5.5 Release
+
 ## Test log
 | Act | `npm test` | Commit |
 |---|---|---|
@@ -44,8 +51,10 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 | Act 3 | pass (19 files, 132 tests); typecheck ok; build ok; preview 200 | see git log |
 | Act 4 | pass (19 files, 144 tests); typecheck ok; build ok | see git log |
 | Assets wired | pass (20 files, 146 tests); typecheck ok; build ok; preview: 13 asset URLs all 200; real Chrome run of `?demo=plantpal` | see git log |
+| Act 5 | pass (21 files, 157 tests); typecheck ok; build ok; headless Chrome 1440x900 and 390x844 (`/tmp/ghost-impresario/act5-desktop.png`, `act5-mobile.png`), no page errors | see git log |
 
 ## What was built
+- **Act 5:** chat left (40%) and ghost right (85vh) behind its edge; glass panel; two-layer crossfade; idle float/sway/breath; glow; per-reaction motion; 2.5 s curtain; dust; word-by-word lines; human demo pace; `?speed=N`.
 - **Act 1:** Vite + TypeScript scaffold, engine types, word lists, text helpers, page skeleton and theme CSS.
 - **Act 2:** answer classifier and probes, escalation and ghost lines, package templates and builder (8 files), Copy-for-Kiro prompt, ZIP, audio manager, ghost / stage / result views, GitHub Pages workflow.
 - **Act 3:** interview reducer and script, PlantPal end-to-end test (now run), app wiring (lobby, curtain, interview, result), `?demo=plantpal` autoplay, accessibility checks, curtain / float / flicker animations, README.
@@ -79,8 +88,22 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - **AW3:** sound files have mode 600 here. The build copies them as is. Git stores only 644/755, so a fresh checkout is readable.
 - **AW4:** `.DS_Store` is in `.gitignore`; none was tracked; local copies kept. New `tests/assets.test.ts` checks every file the code asks for exists.
 - **AW5:** real-Chrome demo run (headless, reduced motion): each reaction set the right image and played the right sound. Only 404s: `/favicon.ico` (no favicon exists).
+- **Act 5 (A5-1):** real users still get the face at once; the 1.2 s hold before the reaction is demo only (keeps Act 4 behavior and tests).
+- **A5-2:** word-by-word applies to every ghost line. Words are spans that fade in; the full text is in the DOM from the start, so screen readers and tests see it whole. The result screen now comes 1.5 s after the line ends.
+- **A5-3:** demo typing jitter uses a fixed-seed generator, bounded to 260 ms, so every run is the same.
+- **A5-4:** tests app, a11y and demo use `?speed=50`. `demo` is read when used, `speed` once at start. No assertion weakened.
+- **A5-5:** glass panel is 86% opaque (80% failed 4.5:1 for muted text over white). `--muted` lightened from #9a9486 to #b3ad9f for the same reason.
+- **A5-6:** screen blend moved to `#ghost` as a group (also kept per image), because animated wrappers make stacking contexts and showed the black box.
+- **A5-7:** four wrappers (idle, held pose, one-shot move, two layers) so moves add up. `is-thunder` now marks the DISAPPOINTED sink pose. Idle uses the individual `translate`, `rotate`, `scale` CSS properties (Chrome 104+, Safari 14.1+).
+- **A5-8:** curtain forces a style flush before opening, so the 2.5 s slide always animates.
+- **A5-9:** the ghost's repeated LISTENING (every keystroke) does nothing; the same face does not swap layers.
 
 ## Check by hand
+- Act 5: feel of the motion (idle float, crossfade, nod, sink, shake, furious, curtain, dust). Does anything jump?
+- Act 5: `?demo=plantpal` at speed 1: is the pace human (typing, 1.2 s beat, words, 1.5 s gap)?
+- Act 5: mobile layout (ghost on top, chat below) on a real phone.
+- Act 5: reduced motion on: no float, fade, dust; lines and demo answers appear at once.
+- Act 5: ghost overlap behind the chat edge and text readability on the glass panel.
 - Push to GitHub, enable Pages (Settings > Pages > Source: GitHub Actions), open the live URL and `?demo=plantpal`.
 - Listen to each sound (door creak, curtain, wind, cane tap, thunder, wail) and test the mute button.
 - Look at the stage backdrop: is the ghost readable on it, and is the chat text readable?

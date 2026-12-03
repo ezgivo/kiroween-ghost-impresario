@@ -275,3 +275,46 @@ When done, list the files you created.
 - **Pure reducer engine**: easy to test and replay. The demo is just the fixture fed through the same path.
 - **One probe per slot**: enough to show the idea and keeps the demo predictable.
 - **Fixture lives in `tests/`, imported by the demo**: one source of truth, as asked.
+
+## Act 5: layout and motion
+
+### Layout (desktop > 640px)
+- `#stage` is fixed full screen. The stage image is `#stage::before` (it fades in over 2.5 s).
+- `#chat`: `left: 1.5rem; top/bottom: 1.5rem; width: clamp(20rem, 40vw, 40rem)`. Background `rgba(27,22,38,.86)` plus `backdrop-filter: blur(10px)`. Worst case (panel over a white pixel) still gives text contrast above 4.5:1; a test computes it.
+- `#ghost`: bottom aligned, `height: min(85vh, 90vw)`, aspect 896/1200, `left` = chat right edge minus 5rem, so he sits partly behind the chat (chat has the higher z-index).
+- Mobile (<= 640px): ghost on top 45%, chat bottom sheet 55%, as in Act 4.
+
+### Ghost DOM and motion (`src/ui/ghost.ts`, `ghost.css`)
+```
+#ghost
+  .ghost-glow                       slow pulse (opacity + scale)
+  .ghost-float                      idle: individual CSS props translate / rotate / scale, 3 different periods
+    .ghost-rig[data-reaction]       held pose by transition on transform (lean, sink)
+      .ghost-fx.is-<reaction>       one-shot keyframes (nod, shake, furious)
+        img.ghost x2                two layers, opacity crossfade 700 ms, mix-blend-mode: screen
+```
+- Each layer owns an `<img>`. `setReaction` writes the new image on the hidden layer, then swaps which layer is visible. `ghost.img` is a getter for the visible layer.
+- Same image as now: no swap (no flash). Repeated LISTENING does nothing.
+- Classes `is-furious` and `is-thunder` stay on the visible img and on `.ghost-fx`. `is-thunder` now marks DISAPPOINTED (the sink pose).
+- Separate wrappers let idle, held pose and one-shot motion add up without one animation overwriting another.
+- All images are preloaded once, so the crossfade never shows a blank layer.
+
+### Pace (`src/main.ts`, `src/demo/autoplay.ts`, `src/ui/stage.ts`)
+- `?speed=N` is read once by `getSpeed()` (default 1). Every wait below is divided by it.
+- Constants: type 45 ms per char, jitter pauses, react delay 1200 ms (demo only), think 700 ms, word 90 ms, between lines 1500 ms, result delay 1500 ms after the line is done.
+- Jitter: a small seeded generator (fixed seed), bounded 0 to 260 ms, so a run is the same every time.
+- Real users: the face reacts at once, as before. In the demo the face waits 1.2 s while "He is listening..." shows.
+- `stage.say(text, { wordMs, onDone })` puts each word in a span with opacity 0 and fades them in one by one. The text is in the DOM from the start, so history, tests and screen readers see it whole.
+- `main` keeps a `settled` promise per answer; the demo awaits it, then waits 1.5 s.
+
+### Curtain, dust, chat
+- Curtain: `transition: transform 2.5s cubic-bezier(.65,0,.35,1)`. `openCurtain()` forces a reflow first, so the transition always runs.
+- Dust: 16 `<i>` in `#dust` (aria-hidden), made in `createStage` from fixed numbers. Each drifts up with transform and opacity, 20 to 34 s.
+- Chat: `msg-in` 250 ms ease-out, typing dots, caret pulse.
+- Reduced motion: every CSS file sets `animation: none` and `transition: none`; JS shows lines and demo answers at once and the layers swap without a fade.
+
+### Decisions
+- Real users keep the instant face reaction (Act 4 behavior and tests); the 1.2 s hold is demo only.
+- Word-by-word lines apply to everyone, with the result screen timed after the line ends.
+- Timing tests pass `?speed=50`. No assertion changes.
+

@@ -1,13 +1,23 @@
-/* Stage view. The curtain slides away when .is-open is added. */
+/* Stage view. Desktop: chat on the left, big ghost on the right behind its edge. */
 #stage {
+  --gap: 1.5rem;
+  --chat-w: clamp(20rem, 40vw, 40rem);
   position: fixed; inset: 0; padding: 0; min-height: 0; overflow: hidden;
-  /* Backdrop: Vite adds the base path to this public URL. If the file is missing, the plain colour shows. */
-  background: linear-gradient(rgba(11, 10, 16, 0.35), rgba(11, 10, 16, 0.35)),
-    url('/assets/images/stage.png') center / cover no-repeat, var(--bg-stage);
+  background: var(--bg-stage);
 }
+/* Backdrop on its own layer so it can fade in behind the curtain. Vite adds the base path to the URL. */
+#stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(11, 10, 16, 0.35), rgba(11, 10, 16, 0.35)),
+    url('/assets/images/stage.png') center / cover no-repeat;
+  animation: stage-in 2.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+/* The curtain opens slowly on an eased curve. Visibility flips only after the slide ends. */
 #curtain {
   z-index: 5;
-  transition: transform 1.2s ease-in-out, visibility 0s 1.2s;
+  transition: transform 2.5s cubic-bezier(0.65, 0, 0.35, 1), visibility 0s 2.5s;
 }
 #curtain.is-open {
   transform: translateX(-100%);
@@ -15,38 +25,60 @@
   pointer-events: none;
 }
 
-/* Ghost fills the space above the chat panel. */
+/* Ghost: about 85% of the height, his left side tucked 5rem behind the chat's right edge. */
 #ghost {
   position: absolute;
-  inset: 0 0 45% 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-top: 3rem;
+  z-index: 0;
+  bottom: 0;
+  left: calc(var(--gap) + var(--chat-w) - 5rem);
+  height: min(85vh, 90vw);
+  aspect-ratio: 896 / 1200;
+  pointer-events: none;
+  /* Animated wrappers make their own stacking contexts, so the per-image screen blend
+     cannot reach the stage. Blending the whole group here does. */
+  mix-blend-mode: screen;
 }
 
-/* Chat panel: bottom 45% on desktop, full-width bottom sheet on mobile. */
+/* Dust specks drift up slowly (transform and opacity only). */
+#dust { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#dust i {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 50%;
+  background: rgba(232, 227, 214, 0.5);
+  opacity: 0;
+  animation: drift 26s linear infinite;
+}
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  15%, 80% { opacity: 0.45; }
+  100% { transform: translate3d(30px, -105vh, 0); opacity: 0; }
+}
+
+/* Chat panel: dark glass on the left. The blur keeps text readable while the ghost shows through. */
 #chat {
   position: absolute;
   z-index: 1;
-  left: 50%;
-  bottom: 0;
-  width: min(100%, 860px);
-  height: 45%;
-  transform: translateX(-50%);
+  left: var(--gap);
+  top: var(--gap);
+  bottom: var(--gap);
+  width: var(--chat-w);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.75rem;
-  background: var(--panel);
+  background: rgba(27, 22, 38, 0.86); /* --panel at 86%; worst case over white still passes 4.5:1 */
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   border: 2px solid var(--accent);
-  border-bottom: 0;
-  border-radius: 14px 14px 0 0;
+  border-radius: 14px;
 }
-#curtain.is-open ~ #chat { animation: panel-rise 0.8s ease-out; }
+#curtain.is-open ~ #chat { animation: panel-rise 0.8s cubic-bezier(0.22, 0.61, 0.36, 1); }
+
+/* Mobile: ghost on top, chat as a bottom sheet. */
 @media (max-width: 640px) {
-  #chat { height: 55%; width: 100%; }
-  #ghost { bottom: 55%; }
+  #chat { left: 0; right: 0; top: auto; bottom: 0; width: 100%; height: 55%; border-bottom: 0; border-radius: 14px 14px 0 0; }
+  #ghost { left: 50%; transform: translateX(-50%); bottom: 55%; height: min(42vh, 120vw); }
 }
 
 #history {
@@ -59,7 +91,7 @@
   padding: 0.25rem;
 }
 
-.msg { display: flex; gap: 0.5rem; max-width: 85%; animation: msg-in 0.35s ease-out; }
+.msg { display: flex; gap: 0.5rem; max-width: 85%; animation: msg-in 0.25s cubic-bezier(0.22, 0.61, 0.36, 1); }
 .msg--ghost { align-self: flex-start; align-items: flex-start; }
 .msg--user { align-self: flex-end; flex-direction: row-reverse; }
 .avatar, .avatar-img {
@@ -86,8 +118,12 @@
 .msg--ghost .bubble { font-style: italic; }
 .msg--user .bubble { background: var(--user-bg); font-style: normal; }
 
+/* Ghost words fade in one by one (the text is already in the DOM). */
+.w { opacity: 0; transition: opacity 0.35s cubic-bezier(0.22, 0.61, 0.36, 1); }
+.w.is-shown { opacity: 1; }
+
 /* Typing indicator with three bouncing dots. */
-.typing { margin: 0; color: var(--muted); font-style: italic; }
+.typing { margin: 0; color: var(--muted); font-style: italic; animation: msg-in 0.25s cubic-bezier(0.22, 0.61, 0.36, 1); }
 .dots i {
   display: inline-block;
   width: 5px;
@@ -118,18 +154,24 @@
   max-height: calc(8 * 1.4em + 1rem); /* about 8 rows, then it scrolls */
   overflow-y: auto;
 }
+/* The caret blinks softly while you type. */
+#answer-input:focus { animation: caret 1.2s ease-in-out infinite; }
 #answer-form button { align-self: flex-end; }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 
-@keyframes msg-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes msg-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes dot { 0%, 100% { transform: translateY(0); opacity: 0.4; } 50% { transform: translateY(-4px); opacity: 1; } }
-@keyframes panel-rise { from { transform: translate(-50%, 30px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+@keyframes panel-rise { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes stage-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes caret { 0%, 100% { caret-color: var(--fg); } 50% { caret-color: transparent; } }
 
-/* Reduced motion: no slide, fade, dots or rise. Everything just appears. */
+/* Reduced motion: no slide, fade, dust, dots or rise. Everything just appears. */
 @media (prefers-reduced-motion: reduce) {
-  #curtain, .msg, .dots i, #chat { transition: none; animation: none; }
+  #curtain, .msg, .w, .typing, .dots i, #chat, #dust i, #stage::before, #answer-input:focus { transition: none; animation: none; }
   #curtain.is-open ~ #chat { animation: none; }
+  .w { opacity: 1; }
+  #dust { display: none; }
 }

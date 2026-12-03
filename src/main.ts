@@ -17,6 +17,14 @@ import { runDemo } from './demo/autoplay';
 
 const RESULT_DELAY_MS = 1500; // time to read "I will stage it" before the result
 const THINK_MS = 700; // "He is listening..." pause before his line appears
+const REACT_MS = 1200; // demo only: pause after sending before his face reacts
+const WORD_MS = 90; // one word of his line appears every WORD_MS
+
+// ?speed=N divides every wait; missing or invalid means 1. Tests and CI pass a big N.
+export function getSpeed(search = location.search): number {
+  const n = Number(new URLSearchParams(search).get('speed'));
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
 
 const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -37,6 +45,14 @@ export function initApp(): void {
     showMute();
   });
 
+  const speed = getSpeed();
+  const isDemo = () => new URLSearchParams(location.search).get('demo') === 'plantpal'; // read when used
+  const reduced = prefersReducedMotion();
+  const wordMs = reduced ? 0 : WORD_MS / speed; // reduced motion: lines appear at once
+  const wait = (fn: () => void, ms: number) => setTimeout(fn, ms / speed);
+  // Resolves when the ghost has finished reacting and speaking; the demo waits on it.
+  let settled: Promise<void> = Promise.resolve();
+
   const stageEl = $('stage');
   const ghost = createGhost($('ghost'), (f) => audio.play(f));
   let state = start().state;
@@ -46,14 +62,30 @@ export function initApp(): void {
     onSubmit: (text) => {
       const r = answer(state, text);
       state = r.state;
-      ghost.setReaction(r.reaction); // face and sound react at once
+      const approved = state.phase === 'APPROVED'; // decided now, not when the timer fires
       stage.setTyping(true);
-      // His words follow after a short pause, like a real chat.
-      setTimeout(() => {
-        stage.setTyping(false);
-        stage.say(r.line);
-      }, THINK_MS);
-      if (state.phase === 'APPROVED') setTimeout(showResult, RESULT_DELAY_MS);
+      settled = new Promise<void>((resolve) => {
+        const speak = () => {
+          // His words follow after a short pause, like a real chat.
+          wait(() => {
+            stage.setTyping(false);
+            stage.say(r.line, {
+              wordMs,
+              onDone: () => {
+                if (approved) wait(showResult, RESULT_DELAY_MS);
+                resolve();
+              },
+            });
+          }, THINK_MS);
+        };
+        const react = () => {
+          ghost.setReaction(r.reaction); // face and sound
+          speak();
+        };
+        // Real users: face reacts at once. Demo: a human-like beat first.
+        if (isDemo()) wait(react, REACT_MS);
+        else react();
+      });
     },
   });
 
@@ -90,12 +122,12 @@ export function initApp(): void {
     audio.play('sfx-curtain.mp3');
     audio.startAmbience();
     stage.openCurtain();
-    stage.say(start().line);
+    settled = new Promise<void>((resolve) => stage.say(start().line, { wordMs, onDone: resolve }));
     ghost.setReaction('WAITING');
     $('answer-input').focus();
     // Unknown ?demo= values are ignored.
-    if (new URLSearchParams(location.search).get('demo') === 'plantpal') {
-      void runDemo($<HTMLFormElement>('answer-form'), prefersReducedMotion());
+    if (isDemo()) {
+      void runDemo($<HTMLFormElement>('answer-form'), { reduced, speed, settled: () => settled });
     }
   });
 }

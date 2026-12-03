@@ -6,7 +6,8 @@ export interface StageHandlers {
 }
 
 export interface Stage {
-  say(text: string): void; // ghost message
+  // ghost message; wordMs > 0 reveals it word by word, otherwise all at once
+  say(text: string, opts?: { wordMs?: number; onDone?: () => void }): void;
   setTyping(on: boolean): void; // "He is listening..."
   openCurtain(): void;
 }
@@ -26,7 +27,9 @@ export function createStage(root: HTMLElement, handlers: StageHandlers): Stage {
   const input = form.querySelector<HTMLTextAreaElement>('#answer-input')!;
 
   // textContent (not innerHTML) for text: lines and answers are never markup.
-  function addMessage(who: 'ghost' | 'user', text: string): void {
+  // Returns the word spans when `words` is set. The full text is in the DOM from the start
+  // (words only fade in), so screen readers and layout see the whole line at once.
+  function addMessage(who: 'ghost' | 'user', text: string, words = false): HTMLElement[] {
     const msg = document.createElement('div');
     msg.className = `msg msg--${who}`;
     if (who === 'ghost') {
@@ -37,10 +40,52 @@ export function createStage(root: HTMLElement, handlers: StageHandlers): Stage {
     }
     const bubble = document.createElement('p');
     bubble.className = 'bubble';
-    bubble.textContent = text;
+    const spans: HTMLElement[] = [];
+    if (words) {
+      // split(/(\s+)/) keeps the spaces, so textContent equals the original text.
+      for (const part of text.split(/(\s+)/)) {
+        if (!part) continue;
+        if (/^\s+$/.test(part)) bubble.append(part);
+        else {
+          const w = document.createElement('span');
+          w.className = 'w';
+          w.textContent = part;
+          bubble.appendChild(w);
+          spans.push(w);
+        }
+      }
+    } else bubble.textContent = text;
     msg.appendChild(bubble);
     history.appendChild(msg);
     history.scrollTop = history.scrollHeight; // always show the newest
+    return spans;
+  }
+
+  // Fade the words in one by one. Plain timeouts, so fake timers drive it in tests.
+  function reveal(spans: HTMLElement[], wordMs: number, done?: () => void): void {
+    let i = 0;
+    const next = () => {
+      if (i < spans.length) {
+        spans[i++].classList.add('is-shown');
+        setTimeout(next, wordMs);
+      } else done?.();
+    };
+    next();
+  }
+
+  // Dust: 16 specks with fixed numbers (no randomness), drifting up slowly.
+  if (!root.querySelector('#dust')) {
+    const dust = document.createElement('div');
+    dust.id = 'dust';
+    dust.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 16; i++) {
+      const d = document.createElement('i');
+      d.style.cssText =
+        `left:${(i * 37 + 11) % 100}%;width:${2 + (i % 3)}px;height:${2 + (i % 3)}px;` +
+        `animation-duration:${20 + ((i * 7) % 15)}s;animation-delay:-${(i * 5) % 30}s`;
+      dust.appendChild(d);
+    }
+    root.insertBefore(dust, curtain);
   }
 
   // Grow with the text; CSS sets the 3-row minimum and 8-row maximum.
@@ -74,15 +119,21 @@ export function createStage(root: HTMLElement, handlers: StageHandlers): Stage {
   });
 
   return {
-    say(text) {
-      if (line) line.textContent = text;
-      addMessage('ghost', text);
+    say(text, opts = {}) {
+      if (line) line.textContent = text; // the hidden mirror always has the full line
+      const wordMs = opts.wordMs ?? 0;
+      if (wordMs > 0) reveal(addMessage('ghost', text, true), wordMs, opts.onDone);
+      else {
+        addMessage('ghost', text);
+        opts.onDone?.();
+      }
     },
     setTyping(on) {
       if (typing) typing.hidden = !on;
       if (on) history.scrollTop = history.scrollHeight;
     },
     openCurtain() {
+      void curtain.offsetWidth; // flush styles first, so the slide always animates
       curtain.classList.add('is-open');
     },
   };

@@ -178,7 +178,7 @@ No backend, no AI calls, no API keys. All logic is rule-based and deterministic.
 ## Requirement 15: Chat panel (Act 4)
 **User story:** As a user, I want the interview to read like a chat, so that I can see the whole conversation while the ghost stays in view.
 
-1. THE stage SHALL show the ghost in the top part and a chat panel over the bottom part: about 45% of the screen height on desktop, a full-width bottom sheet on mobile (width up to 640px).
+1. THE stage SHALL show the ghost in the top part and a chat panel over the bottom part: about 45% of the screen height on desktop, a full-width bottom sheet on mobile (width up to 640px). (Desktop layout superseded by Requirement 18 in Act 5; mobile unchanged.)
 2. THE chat panel SHALL show a scrollable history. Ghost lines SHALL be left-aligned messages with a small ghost avatar. User answers SHALL be right-aligned.
 3. WHEN a message is added, THE history SHALL scroll to the newest message.
 4. THE answer field SHALL be a labelled textarea (`#answer-input`) with 3 rows minimum that grows with its text up to about 8 rows, then scrolls.
@@ -202,3 +202,42 @@ No backend, no AI calls, no API keys. All logic is rule-based and deterministic.
 
 1. THE app SHALL animate, with CSS and JS only and no new assets: curtain opening, ghost idle float, flicker on FURIOUS, shake on thunder (DISAPPOINTED), message fade-in, typing dots.
 2. WHERE the user prefers reduced motion, THE app SHALL turn off every one of these animations and transitions.
+
+---
+
+## Requirement 18: Layout, desktop (Act 5)
+**User story:** As a visitor, I want the ghost big and the chat beside him, so that the theatre feels like a stage and the chat stays easy to read.
+
+1. WHERE the viewport is wider than 640px, THE chat panel SHALL sit on the left, about 40% of the width, full height with a margin around it.
+2. WHERE the viewport is wider than 640px, THE ghost SHALL sit on the right, about 85% of the viewport height, and SHALL overlap behind the right edge of the chat panel.
+3. THE chat panel background SHALL be dark and semi-transparent with a soft blur, so the ghost shows through a little.
+4. THE chat text SHALL reach a contrast of at least 4.5:1 even where the panel sits over the brightest part of the stage.
+5. THE stage image SHALL fill the whole background.
+6. WHERE the viewport is 640px wide or less, THE ghost SHALL be on top and the chat below, as in Act 4.
+7. THE ghost images SHALL keep `mix-blend-mode: screen`, the `BASE_URL` paths and the CSS placeholder on load error.
+
+## Requirement 19: Demo pace and speed option (Act 5)
+**User story:** As a judge, I want the demo to feel like a person typing, so that I can follow each reaction.
+
+1. WHILE the demo types, THE app SHALL type about 45 ms per character, with small random pauses that are bounded and seeded, so every run is the same.
+2. WHEN the demo sends an answer, THE ghost SHALL wait about 1.2 s (the typing indicator shows) before his face and sound react.
+3. WHEN a ghost line appears, THE app SHALL show it word by word, and THE full text SHALL stay readable by screen readers from the start.
+4. WHEN a ghost line is complete, THE demo SHALL wait about 1.5 s before it types the next answer.
+5. WHERE the URL has `?speed=N` (a number above 0), THE app SHALL divide every one of these waits by N. WHERE it is missing or invalid, N SHALL be 1.
+6. THE timing tests SHALL use `?speed=50` and SHALL NOT weaken any assertion.
+7. WHERE the user prefers reduced motion, THE lines SHALL appear at once and the demo SHALL show each answer at once.
+8. THE engine, classifier, escalation and probes SHALL NOT change.
+
+## Requirement 20: Smooth motion (Act 5)
+**User story:** As a visitor, I want the ghost to move softly, so that nothing looks robotic.
+
+1. THE app SHALL use easing curves for all motion, never linear and never a sudden jump, and SHALL animate only `transform` and `opacity`.
+2. WHEN the reaction changes, THE ghost SHALL crossfade between two stacked image layers over 600 to 800 ms.
+3. WHILE idle, THE ghost SHALL float on a smooth curve with 6 to 8 s per cycle, rotate by at most 1.5 degrees and breathe from scale 1.00 to 1.02, each on its own period so they are out of step.
+4. THE ghost SHALL have a slow glow pulse behind him.
+5. WHEN the reaction is LISTENING, THE ghost SHALL lean toward the chat. APPROVE: a slow nod. DISAPPOINTED: sink down slowly. IRRITATED: a small eased shake. FURIOUS: grow and tremble with flicker for about 1.5 s, then settle back.
+6. WHEN a chat message is added, THE message SHALL fade and slide up over 250 ms. THE typing dots and the input caret SHALL pulse.
+7. WHEN the curtain opens, IT SHALL open over about 2.5 s on an eased curve, and THE stage SHALL fade in behind it.
+8. THE stage SHALL show a few light dust particles drifting slowly.
+9. WHERE the user prefers reduced motion, THE app SHALL turn off every animation and transition, and the reaction SHALL swap at once.
+10. THE existing ids, `onTyping` / `onSubmit`, the closing line and the reaction to image and sound map SHALL NOT change.

@@ -136,3 +136,32 @@ Each task lists **Files** (the only files it may create or edit) and **Done when
 - [x] **4.4 Release**
   - Files: `STATUS.md`
   - Done when: `npm test`, `npm run typecheck`, `npm run build` pass; STATUS.md updated; commit `Act 4: chat panel`.
+
+---
+
+## Act 5: layout and motion (sequential)
+
+- [x] **5.1 Layout**
+  - Files: `src/ui/stage.css`, `src/style.css`, `tests/a11y.test.ts`
+  - Notes: Requirement 18. Chat left 40%, ghost right 85vh behind its edge, blurred translucent panel, stage image full background, mobile unchanged.
+  - Done when: a test computes worst-case panel contrast >= 4.5:1; screenshots at 1440x900 and 390x844 look right.
+
+- [x] **5.2 Ghost layers and motion**
+  - Files: `src/ui/ghost.ts`, `src/ui/ghost.css`, `tests/ghost.test.ts`, `tests/polish.test.ts`
+  - Notes: Requirement 20. Two-layer crossfade, idle float/rotate/breathe, glow, per-reaction motion, reduced motion.
+  - Done when: tests prove `ghost.img` follows the visible layer, same image does not swap, and every CSS file turns animation and transition off under reduced motion.
+
+- [x] **5.3 Chat, curtain, dust**
+  - Files: `src/ui/stage.ts`, `src/ui/stage.css`, `index.html`, `tests/stage.test.ts`
+  - Notes: Requirement 20.6 to 20.8. Word-by-word `say`, 250 ms message slide, caret pulse, 2.5 s curtain, dust.
+  - Done when: tests prove `say` keeps the full text in the DOM, reveals words over time, and shows all at once without `wordMs`.
+
+- [x] **5.4 Pace and speed option**
+  - Files: `src/main.ts`, `src/demo/autoplay.ts`, `tests/demo.test.ts`, `tests/app.test.ts`, `tests/a11y.test.ts`
+  - Notes: Requirement 19. `?speed=N`, 45 ms typing with seeded jitter, 1.2 s react delay (demo), 1.5 s between lines.
+  - Done when: demo, app and a11y tests use `?speed=50` and pass with no weakened assertion; a speed test shows the waits scale.
+
+- [x] **5.5 Release**
+  - Files: `STATUS.md`
+  - Done when: `npm test`, `npm run typecheck`, `npm run build` pass; screenshots saved; STATUS.md updated; commit `Act 5: layout and motion`.
+

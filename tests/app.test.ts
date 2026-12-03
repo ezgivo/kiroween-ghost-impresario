@@ -8,6 +8,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   stubMediaPlay();
   loadPage();
+  window.history.pushState({}, '', '/?speed=50'); // timing runs 50x faster
   initApp();
 });
 

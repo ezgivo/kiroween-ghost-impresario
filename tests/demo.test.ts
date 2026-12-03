@@ -8,7 +8,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   stubMediaPlay();
   loadPage();
-  window.history.pushState({}, '', '/?demo=plantpal');
+  window.history.pushState({}, '', '/?demo=plantpal&speed=50');
   initApp();
 });
 
@@ -33,7 +33,7 @@ describe('demo mode ?demo=plantpal', () => {
   });
 
   it('ignores an unknown demo value', async () => {
-    window.history.pushState({}, '', '/?demo=nope');
+    window.history.pushState({}, '', '/?demo=nope&speed=50');
     document.getElementById('enter-btn')!.click();
     await vi.advanceTimersByTimeAsync(10_000);
     expect(document.getElementById('result')!.hidden).toBe(true);
