@@ -1,0 +1,9 @@
+/* Stage view. Curtain animation comes in task 3.6. */
+#curtain.is-open {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#line {
+  min-height: 3em;
+}

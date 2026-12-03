@@ -1,0 +1,24 @@
+/* Black-background art + screen blend = translucent ghost. */
+.ghost {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  margin: 0 auto;
+  mix-blend-mode: screen;
+}
+
+/* Fallback when the image fails: a CSS ghost shape, tinted per reaction. */
+.ghost--placeholder {
+  width: 160px;
+  height: 220px;
+  background: var(--ghost-glow, #bfe8ff);
+  border-radius: 80px 80px 12px 12px;
+  opacity: 0.55;
+  /* hide the broken-image icon and alt text */
+  font-size: 0;
+  color: transparent;
+}
+.ghost--placeholder[data-reaction='APPROVE'] { opacity: 0.8; }
+.ghost--placeholder[data-reaction='DISAPPOINTED'] { transform: rotate(-4deg); }
+.ghost--placeholder[data-reaction='IRRITATED'] { transform: rotate(4deg); background: #e8d28a; }
+.ghost--placeholder[data-reaction='FURIOUS'] { background: #e86a6a; }

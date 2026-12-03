@@ -30,47 +30,47 @@ Each task lists **Files** (the only files it may create or edit) and **Done when
 
 ## Act 2: Parallel parts (`[parallel]`, no shared files)
 
-- [ ] **2.1 Classifier and probes** `[parallel]`
+- [x] **2.1 Classifier and probes** `[parallel]`
   - Files: `src/engine/classifier.ts`, `src/engine/probes.ts`, `tests/classifier.test.ts`, `tests/classifier.property.test.ts`
   - Notes: rules a-e in order, one probe per slot (design table).
   - Done when: example tests pass for every rule and every PlantPal answer's verdict; fast-check properties 1-4 pass.
 
-- [ ] **2.2 Escalation and ghost lines** `[parallel]`
+- [x] **2.2 Escalation and ghost lines** `[parallel]`
   - Files: `src/engine/escalation.ts`, `src/engine/lines.ts`, `tests/escalation.test.ts`
   - Notes: `tier = min(3, base + streak - 1)`. Lines per slot and verdict, rotated by attempt count. Comic-spooky, never cute, anger at the answer not the person.
   - Done when: `tests/escalation.test.ts` passes the full table and fast-check property 6.
 
-- [ ] **2.3 Package templates and builder** `[parallel]`
+- [x] **2.3 Package templates and builder** `[parallel]`
   - Files: `src/templates/requirements.ts`, `src/templates/design.ts`, `src/templates/tasks.ts`, `src/templates/acceptance.ts`, `src/templates/passCriteria.ts`, `src/templates/status.ts`, `src/templates/next.ts`, `src/templates/howToUse.ts`, `src/package/build.ts`, `tests/build.test.ts`
   - Notes: input is a hand-made `Script`. 8 files, fixed order and paths. EARS requirements, acts in tasks, one Gherkin scenario per feature and criterion.
   - Done when: `tests/build.test.ts` passes (8 exact paths, slug in spec paths, scenario count = features + criteria, Act 2 tasks marked `[parallel]`).
 
-- [ ] **2.4 Copy-for-Kiro prompt and ZIP** `[parallel]`
+- [x] **2.4 Copy-for-Kiro prompt and ZIP** `[parallel]`
   - Files: `src/package/kiroPrompt.ts`, `src/package/zip.ts`, `tests/kiroPrompt.test.ts`, `tests/zip.test.ts`
   - Notes: fence = longest backtick run + 1 (min 3). ZIP via JSZip, `blob` or `uint8array`.
   - Done when: `tests/kiroPrompt.test.ts` passes fast-check property 7 (any content, even with backticks); `tests/zip.test.ts` round-trips paths and content.
 
-- [ ] **2.5 Audio manager** `[parallel]`
+- [x] **2.5 Audio manager** `[parallel]`
   - Files: `src/ui/audio.ts`, `tests/audio.test.ts`
   - Notes: no audio before `unlock()`. Effects 0.35, ambience 0.12 looping `sfx-wind-whisper.mp3`. Mute saved in `localStorage`. Failed `play()` is silent.
   - Done when: `tests/audio.test.ts` (fake `Audio`) proves: nothing plays before unlock, mute sets volume 0, a rejected `play()` does not throw.
 
-- [ ] **2.6 Ghost view** `[parallel]`
+- [x] **2.6 Ghost view** `[parallel]`
   - Files: `src/ui/ghost.ts`, `src/ui/ghost.css`, `tests/ghost.test.ts`
   - Notes: one `<img>` with `mix-blend-mode: screen`. Reaction -> image + sound (via injected play function). `onerror` -> `.ghost--placeholder`.
   - Done when: `tests/ghost.test.ts` (jsdom) proves each reaction sets the right image and sound, and a broken image shows the placeholder.
 
-- [ ] **2.7 Stage view** `[parallel]`
+- [x] **2.7 Stage view** `[parallel]`
   - Files: `src/ui/stage.ts`, `src/ui/stage.css`, `tests/stage.test.ts`
   - Notes: open curtain (no animation yet), line bubble with `aria-live="polite"`, input form, `onTyping` and `onSubmit` callbacks.
   - Done when: `tests/stage.test.ts` (jsdom) proves: typing fires `onTyping`, Enter fires `onSubmit` with the text and clears the input, `say()` updates the line.
 
-- [ ] **2.8 Result view** `[parallel]`
+- [x] **2.8 Result view** `[parallel]`
   - Files: `src/ui/result.ts`, `src/ui/result.css`, `tests/result.test.ts`
   - Notes: file list, preview in `<pre>`, "Copy for Kiro" (primary), "Download ZIP" (secondary). Clipboard fallback: selected `<textarea>`.
   - Done when: `tests/result.test.ts` (jsdom) proves: all files listed, click shows content, copy calls clipboard with the prompt, missing clipboard shows the textarea.
 
-- [ ] **2.9 GitHub Pages deploy** `[parallel]`
+- [x] **2.9 GitHub Pages deploy** `[parallel]`
   - Files: `.github/workflows/deploy.yml`, `tests/deploy.test.ts`
   - Notes: on push to `main`: `npm ci`, `npm test`, `npm run build`, upload `dist`, deploy Pages.
   - Done when: `tests/deploy.test.ts` checks the workflow runs `npm test` before build and uses `actions/deploy-pages`.
