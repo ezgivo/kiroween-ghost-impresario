@@ -22,3 +22,24 @@
 .ghost--placeholder[data-reaction='DISAPPOINTED'] { transform: rotate(-4deg); }
 .ghost--placeholder[data-reaction='IRRITATED'] { transform: rotate(4deg); background: #e8d28a; }
 .ghost--placeholder[data-reaction='FURIOUS'] { background: #e86a6a; }
+
+/* Slow float so he looks like he hovers. */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.ghost { animation: float 6s ease-in-out infinite; }
+
+/* Anger flickers him like a bad bulb. */
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  20% { opacity: 0.35; }
+  40% { opacity: 0.9; }
+  60% { opacity: 0.2; }
+  80% { opacity: 0.8; }
+}
+.ghost.is-furious { animation: flicker 0.5s steps(2) 3, float 6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost, .ghost.is-furious { animation: none; }
+}

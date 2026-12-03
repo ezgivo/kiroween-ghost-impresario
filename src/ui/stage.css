@@ -1,9 +1,18 @@
-/* Stage view. Curtain animation comes in task 3.6. */
+/* Stage view. The curtain slides away when .is-open is added. */
+#curtain {
+  transition: transform 1.2s ease-in-out, visibility 0s 1.2s;
+}
 #curtain.is-open {
-  opacity: 0;
+  transform: translateX(-100%);
+  visibility: hidden;
   pointer-events: none;
 }
 
 #line {
   min-height: 3em;
+}
+
+/* Reduced motion: the curtain just opens, no slide. */
+@media (prefers-reduced-motion: reduce) {
+  #curtain { transition: none; animation: none; }
 }
