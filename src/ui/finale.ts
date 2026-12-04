@@ -24,6 +24,8 @@ export interface FinaleOptions {
   caption?: string;
   play?: (file: string) => void; // injected, so this view never imports audio.ts
   reducedMotion?: boolean; // default: read the media query
+  // Act 9: a supported 3D stage plays the finale; otherwise the CSS finale below runs.
+  stage3d?: { supported: boolean; startFinale(): Promise<void> };
 }
 
 const url = (f: string) => import.meta.env.BASE_URL + 'assets/images/' + f;
@@ -34,6 +36,12 @@ export function playFinale(root: HTMLElement, opts: FinaleOptions = {}): Promise
     (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   // Reduced motion: a still frame for 1 s.
   const ms = reduced ? 1000 : opts.ms ?? 6000;
+
+  // 3D finale: call only. Reduced motion keeps the still CSS frame.
+  if (opts.stage3d?.supported && !reduced) {
+    opts.play?.('sfx-cane-tap.mp3');
+    return opts.stage3d.startFinale();
+  }
 
   const layer = document.createElement('div');
   layer.id = 'finale';

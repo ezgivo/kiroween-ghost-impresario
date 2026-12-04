@@ -18,6 +18,7 @@ import {
 } from 'three';
 import type { Reaction } from '../engine/types';
 import type { Layer, MoodParams, Stage3D } from './types';
+import { createFinale3D } from './finale3d';
 
 export const NEUTRAL_MOOD: MoodParams = {
   lightColor: 0xfff0d0,
@@ -33,6 +34,7 @@ export interface Stage3DOptions {
   createRenderer?: () => WebGLRenderer;
   moodFor?: (r: Reaction) => MoodParams; // 9.4 plugs in here
   finale?: () => Promise<void>; // 9.5 plugs in here
+  finaleMs?: number; // length of the built-in 3D finale, default 6000
   maxPixelRatio?: number; // default 2
   autoStart?: boolean; // default true: start the render loop
 }
@@ -178,6 +180,17 @@ export function createStage3D(parent: HTMLElement, opts: Stage3DOptions = {}): S
     renderer.render(scene, camera);
   }
 
+  function addLayer(layer: Layer) {
+    layers.push(layer);
+    scene.add(layer.object);
+  }
+  function removeLayer(layer: Layer) {
+    const i = layers.indexOf(layer);
+    if (i >= 0) layers.splice(i, 1);
+    scene.remove(layer.object);
+    layer.dispose();
+  }
+
   if (opts.autoStart !== false) raf = requestAnimationFrame(frame);
 
   return {
@@ -188,11 +201,14 @@ export function createStage3D(parent: HTMLElement, opts: Stage3DOptions = {}): S
     pulse() {
       pulseLeft = 0.25;
     },
-    startFinale: () => (opts.finale ? opts.finale() : Promise.resolve()),
-    addLayer(layer) {
-      layers.push(layer);
-      scene.add(layer.object);
+    startFinale: () => {
+      if (opts.finale) return opts.finale();
+      if (opts.autoStart === false) return Promise.resolve(); // no loop running: nothing to wait for
+      const f = createFinale3D({ ms: opts.finaleMs });
+      addLayer(f);
+      return f.done.then(() => removeLayer(f));
     },
+    addLayer,
     dispose() {
       if (disposed) return; // safe to call twice
       disposed = true;
