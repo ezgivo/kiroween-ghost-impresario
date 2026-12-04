@@ -35,13 +35,14 @@ const BEATS = [
   // OPEN_DOOR probe (MAIN_SCENE has no failure case) = IRRITATED; otherwise APPROVE.
   { text: 'something for neighbours maybe', expect: 'DISAPPOINTED' },
   { text: 'idk, you decide', expect: 'FURIOUS' },
-  { text: 'ToolShed: neighbours lend drills and ladders on one street', expect: 'APPROVE' },
-  { text: 'People on one street who own tools but rarely use them', expect: 'APPROVE' },
-  { text: 'List a tool with a photo, request it for a date, owner says yes or no', expect: 'IRRITATED' },
-  { text: 'The owner gets a reminder after 3 days to ask for it back', expect: 'APPROVE' },
-  { text: 'No payments, no chat, no public profiles', expect: 'APPROVE' },
-  { text: 'Tools and requests stored in the browser, visible only to people with the street link', expect: 'APPROVE' },
-  { text: 'A neighbour can borrow a drill in 3 taps and the owner is reminded on day 3', expect: 'APPROVE' },
+  // PlantPal answers come from tests/fixtures/plantpal.ts (the "everyone" beat is skipped to save time).
+  { text: "PlantPal: neighbors in one building water each other's plants when someone travels.", expect: 'APPROVE' },
+  { text: 'Apartment residents who travel for work.', expect: 'APPROVE' },
+  { text: 'Post a trip, a neighbor accepts, gets watering reminders.', expect: 'IRRITATED' },
+  { text: 'Each watering day the neighbor sends a photo check-in; if missed, a backup neighbor is pinged.', expect: 'APPROVE' },
+  { text: 'No payments, no chat, one building only.', expect: 'APPROVE' },
+  { text: "Stored in the building's account; only the owner and the sitter see a trip's photos.", expect: 'APPROVE' },
+  { text: 'A test posts a trip, a neighbor accepts, and three check-ins complete.', expect: 'APPROVE' },
   { text: 'yes', expect: 'APPROVE', last: true },
 ];
 
@@ -67,7 +68,7 @@ const reactionsSeen = [];
 await page.addInitScript(() => {
   addEventListener('DOMContentLoaded', () => {
     const d = document.createElement('div');
-    d.style.cssText = 'position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(255,255,255,.85);border:2px solid #222;box-shadow:0 0 8px #fff8;z-index:2147483647;pointer-events:none;transition:transform .08s';
+    d.style.cssText = 'position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(255,255,255,.85);border:2px solid #222;box-shadow:0 0 8px #fff8;z-index:2147483647;pointer-events:none;transition:transform .08s,left .9s cubic-bezier(.45,0,.2,1),top .9s cubic-bezier(.45,0,.2,1)';
     document.documentElement.appendChild(d);
     addEventListener('mousemove', (e) => { d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; }, true);
     addEventListener('mousedown', () => (d.style.transform = 'scale(.7)'), true);
@@ -78,9 +79,11 @@ page.on('pageerror', (e) => failures.push('pageerror: ' + e.message));
 
 const reaction = () => page.evaluate(() => document.querySelector('#ghost [data-reaction]')?.dataset.reaction ?? null);
 async function moveTo(sel) {
+  // One real mouse move; the dot glides there with a CSS ease (0.9 s). Many mouse.move steps are very slow
+  // while recording, which was the cause of the long idle stretches in the first take.
   const b = await page.locator(sel).boundingBox();
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 45 });
-  await sleep(0.5);
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await sleep(1.0);
   return b;
 }
 
@@ -89,14 +92,14 @@ try {
   mark('lobby');
   lobbyT = timings.lobby;
   await page.mouse.move(1200, 700);
-  await until(14); // 0:14-0:28 lobby: title, ghost drifts
+  await sleep(2.5); // lobby hold (mux slows/extends it to fill the script's 14 s title scene)
+  mark('lobby_hold_end');
   await moveTo('#enter-btn');
   mark('click_enter');
   await page.mouse.down(); await sleep(0.1); await page.mouse.up();
   await page.waitForSelector('#answer-input', { state: 'visible', timeout: 15000 }).catch((e) => failures.push('chat not visible: ' + e.message));
   mark('stage_open');
   await sleep(3);
-  await until(27.5);
   mark('interview_start');
   const input = page.locator('#answer-input');
   let i = 0;
@@ -105,7 +108,7 @@ try {
     await input.click();
     await sleep(0.4);
     mark(`type_${i}_start`);
-    for (const ch of b.text) { await page.keyboard.type(ch); await sleep(0.07 + (ch === ' ' ? 0.03 : 0) + (Math.random() < 0.06 ? 0.2 : 0)); }
+    for (const ch of b.text) { await page.keyboard.type(ch); await sleep(0.045 + (ch === ' ' ? 0.02 : 0) + (Math.random() < 0.05 ? 0.15 : 0)); } // ~70 ms/key incl. automation overhead
     await sleep(0.4 + Math.random() * 0.2);
     await page.keyboard.press('Enter');
     mark(`type_${i}_sent`);
@@ -130,12 +133,11 @@ try {
   // Finale: wait for result screen.
   await page.waitForSelector('#copy-btn', { state: 'visible', timeout: 60000 }).catch((e) => failures.push('result not shown: ' + e.message));
   mark('result_screen');
-  await sleep(3);
-  await until(96);
-  await moveTo('#copy-btn');
+  await sleep(1.0);
+  await moveTo('#copy-btn'); // glide 0.9 s + 1.0 s: click about 2 s after the result screen shows
   mark('click_copy');
   await page.mouse.down(); await sleep(0.1); await page.mouse.up();
-  await sleep(10);
+  await sleep(4);
   mark('end');
 } catch (e) {
   failures.push('fatal: ' + e.message);
