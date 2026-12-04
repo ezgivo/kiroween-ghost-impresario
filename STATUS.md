@@ -61,6 +61,16 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - [x] 8.4 Screenshots and motion check
 - [x] 8.5 Release
 
+## Act 9: 3D stage with Three.js (sequential + parallel)
+- [x] 9.1 Three.js and Stage3D shell
+- [x] 9.2 Atmosphere layers
+- [x] 9.3 Ghost on stage
+- [x] 9.4 Reaction effects
+- [x] 9.5 Finale in 3D
+- [x] 9.6 Layout: stage first
+- [x] 9.7 Fallbacks and performance
+- [x] 9.8 Release
+
 ## Test log
 | Act | `npm test` | Commit |
 |---|---|---|
@@ -71,6 +81,7 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 | Assets wired | pass (20 files, 146 tests); typecheck ok; build ok; preview: 13 asset URLs all 200; real Chrome run of `?demo=plantpal` | see git log |
 | Act 5 | pass (21 files, 157 tests); typecheck ok; build ok; headless Chrome 1440x900 and 390x844 (`/tmp/ghost-impresario/act5-desktop.png`, `act5-mobile.png`), no page errors | see git log |
 | Act 8 | pass (32 files, 231 tests); typecheck ok; build ok; dist has no bridge code; headless Chrome screens in `docs/screens/`, no page errors | see git log |
+| Act 9 | pass (38 files, 260 tests); typecheck ok; build ok; headless Chrome 1440x900 and 390x844 with WebGL and with WebGL off (`docs/screens/act9-*.jpg`); only 404s are the missing loop video and favicon (as before) | see git log |
 | Act 5: ghost size | pass (21 files, 157 tests); typecheck ok; build ok; headless Chrome 1440x900 and 390x844 (`/tmp/ghost-impresario/bigger-desktop.png`, `bigger-mobile.png`), no page errors | see git log |
 
 ## What was built
@@ -214,3 +225,26 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - Streaming shapes match. Permission request only has id + title: acp.ts now merges the earlier tool_call update.
 - --trust-tools removed: trusted tools skipped the guard (write outside project worked). Live proof: outside write denied, inside write ok.
 - npm test 232 passed, typecheck and build ok. Details: docs/live-check.md.
+
+## Act 9: 3D stage (9.1-9.8)
+- Built: `src/stage3d/` with `scene.ts` (room, curtains, floor, spotlight cone, parallax camera, mood easing, camera glide per screen), `particles.ts` (dust), `fog.ts`, `ghostPlane.ts`, `reactions.ts` (`moodFor`), `finale3d.ts`, `perf.ts` (fallback checks, fps watch), `mount.ts` (puts it all together), `scene.css`. `src/main.ts` mounts it; `src/style.css` has the `body.has-3d` stage-first layout. `src/ui/finale.ts` only calls the 3D finale.
+- Untouched: `src/engine/*`, `bridge/*`, `public/assets/`, sound code, all fixed ids in `index.html`. No assertion was weakened.
+- New dep: `three` 0.158.0 (+ `@types/three` 0.158.0), pinned. It works with Vite 4 on Node 16, so no `docs/3d-notes.md` was needed.
+
+### Act 9 decisions
+- **A9-1:** the DOM ghost stays and still plays sounds; the 3D ghost mirrors each reaction. With 3D on, CSS hides the old backdrop, ghost, curtain and dust. So the fallback is just "remove `has-3d`".
+- **A9-2:** fallback to the CSS stage when: no WebGL, `prefers-reduced-motion`, `?stage=css`, or under 24 fps for 3 s (after a 2 s warm-up). The slow drop is one-way for that visit.
+- **A9-3:** the 3D finale plays instead of the CSS one when 3D is on; the result still opens after it. The backup timer gets +1.5 s, because 3D time runs on frames.
+- **A9-4:** the ghost plane has an edge mask, so the PNG's not-quite-black box never shows. Depth test is off for him, so the floor never cuts his feet.
+- **A9-5:** the camera glides between lobby (far, curtains shut), stage (close, curtains open), finale and result (pulled back). No hard cuts.
+- **A9-6:** `three` adds about 500 kB to the bundle (Vite warns about chunk size). Code splitting was not added, to keep the change small.
+- **A9-7:** the parallel workers for 9.2-9.4 ran, but their completion events came in as "failed", so I also wrote those files myself. Workers and I wrote over each other. What is committed is whatever ended up on disk, and all its tests pass.
+- **A9-8:** screenshots were taken with Playwright on Node 22 from a scratch folder; the repo still runs on Node 16. No screenshot script was added to the repo.
+
+### Check by hand (Act 9)
+- Feel of motion: mouse parallax, dust, fog drift, the curtain opening and the camera glide on Enter.
+- Each reaction: APPROVE warm, DISAPPOINTED dim, IRRITATED flicker, FURIOUS shake + red + fog.
+- Finale: 6 crew ghosts fly out, circle, come back with pages; then the result.
+- Phone (real device): smoothness, the chat strip does not cover his face too much.
+- Safari: the 3D stage loads (WebGL), or the CSS stage shows.
+- `?stage=css` and reduced motion show the old stage.
