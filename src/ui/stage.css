@@ -175,3 +175,44 @@
   .w { opacity: 1; }
   #dust { display: none; }
 }
+
+/* Kiro-style chat (9.9): terminal look. Later rules override the bubble look above. */
+#chat {
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --gold: #c9a24a; /* muted gold marker */
+  font-family: var(--mono); font-size: 0.9rem;
+  border: 1px solid rgba(201, 162, 74, 0.45); border-radius: 10px;
+  padding-top: 1.6rem;
+}
+.chat-mode {
+  position: absolute; top: 0.4rem; right: 0.7rem;
+  font-size: 0.7rem; letter-spacing: 0.04em; color: var(--gold);
+  border: 1px solid rgba(201, 162, 74, 0.4); border-radius: 10px; padding: 0 0.5rem;
+}
+.msg, .msg--user { max-width: 100%; align-self: stretch; flex-direction: row; align-items: flex-start; gap: 0.5rem; }
+.avatar, .avatar-img { display: none; }
+.bubble { padding: 0; border: 0; border-radius: 0; background: none; font-style: normal; line-height: 1.45; }
+.msg--ghost .bubble, .msg--user .bubble { background: none; font-style: normal; }
+.msg::before { flex: none; width: 1.1em; text-align: center; font-weight: 700; }
+.msg--ghost::before { content: '\1F47B'; font-size: 0.8em; filter: sepia(1) saturate(2); color: var(--gold); }
+.msg--user::before { content: '>'; color: var(--fg); }
+.msg--ghost .bubble { color: #e6d9b0; }
+.typing { font-style: normal; color: var(--gold); }
+#answer-form {
+  flex-wrap: nowrap; align-items: flex-end; gap: 0.5rem;
+  border: 1px solid rgba(201, 162, 74, 0.45); border-radius: 8px; padding: 0.4rem 0.5rem; background: var(--bg);
+}
+#answer-form .chev { order: 0; align-self: flex-start; color: var(--gold); font-weight: 700; line-height: 1.4; padding-top: 0.1rem; }
+#answer-input {
+  order: 1; font-family: var(--mono); font-size: 0.9rem; border: 0; background: transparent;
+  padding: 0; min-height: calc(2 * 1.4em); caret-color: var(--gold);
+}
+body.has-3d #answer-input { min-height: calc(2 * 1.4em); }
+#answer-input:focus { outline: none; }
+#answer-form:focus-within { border-color: var(--gold); }
+#answer-form button {
+  order: 2; font-family: var(--mono); border-radius: 10px; padding: 0.3rem 0.9rem;
+  background: transparent; color: var(--gold); border: 1px solid rgba(201, 162, 74, 0.6);
+  transition: background 0.15s;
+}
+#answer-form button:hover { background: rgba(201, 162, 74, 0.15); }

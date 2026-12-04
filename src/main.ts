@@ -77,6 +77,8 @@ export function initApp(opts: { client?: LiveClient | null; stage3d?: MountedSta
   const showBadge = (note = '') => {
     badge.textContent = mode === 'live' ? 'Live Kiro' : 'Theatre' + note;
     badge.dataset.mode = mode;
+    const cm = document.getElementById('chat-mode');
+    if (cm) cm.textContent = mode === 'live' ? 'Live Kiro' : 'Theatre';
     badge.title = mode === 'live' && client ? `Project: ${client.project()}` : '';
   };
   showBadge();

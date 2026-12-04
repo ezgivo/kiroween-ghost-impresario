@@ -23,6 +23,7 @@
         <div id="ghost"></div>
         <!-- Chat panel over the bottom of the stage (Act 4). -->
         <div id="chat">
+          <span id="chat-mode" class="chat-mode" aria-hidden="true">Theatre</span>
           <div id="history" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" tabindex="0"></div>
           <!-- Old single-line mirror: kept for its id, hidden from sight and from screen readers. -->
           <p id="line" class="sr-only" aria-hidden="true" aria-live="polite"></p>
@@ -30,6 +31,7 @@
           <form id="answer-form">
             <label for="answer-input">Your answer</label>
             <textarea id="answer-input" rows="3" autocomplete="off"></textarea>
+            <span class="chev" aria-hidden="true">&gt;</span>
             <button type="submit">Send</button>
           </form>
         </div>
