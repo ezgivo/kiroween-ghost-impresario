@@ -19,6 +19,7 @@ import {
 import type { Reaction } from '../engine/types';
 import type { Layer, MoodParams, Screen, Stage3D } from './types';
 import { createFinale3D } from './finale3d';
+import { createFpsWatch } from './perf';
 
 export const NEUTRAL_MOOD: MoodParams = {
   lightColor: 0xfff0d0,
@@ -37,13 +38,14 @@ export interface Stage3DOptions {
   finaleMs?: number; // length of the built-in 3D finale, default 6000
   maxPixelRatio?: number; // default 2
   autoStart?: boolean; // default true: start the render loop
+  onSlow?: () => void; // called once if frames stay too slow (9.7)
 }
 
 // Move `cur` toward `target` a little each frame (simple smoothing).
 const ease = (cur: number, target: number, k: number) => cur + (target - cur) * k;
 
 // A dead handle for browsers without WebGL: every call is safe and does nothing.
-function unsupported(): Stage3D {
+export function inert(): Stage3D {
   return {
     supported: false,
     setScreen() {},
@@ -60,7 +62,7 @@ export function createStage3D(parent: HTMLElement, opts: Stage3DOptions = {}): S
   try {
     renderer = opts.createRenderer ? opts.createRenderer() : new WebGLRenderer({ antialias: true, alpha: false });
   } catch {
-    return unsupported(); // no WebGL: caller keeps the CSS stage
+    return inert(); // no WebGL: caller keeps the CSS stage
   }
   renderer.setPixelRatio(Math.min(opts.maxPixelRatio ?? 2, globalThis.devicePixelRatio || 1));
   renderer.setClearColor(0x07050b, 1);
@@ -152,13 +154,38 @@ export function createStage3D(parent: HTMLElement, opts: Stage3DOptions = {}): S
   let disposed = false;
   let time = 0;
 
+  const fps = createFpsWatch();
+  let paused = false;
+  let gaveUp = false; // too slow once: never restart
+
   const frame = (now: number) => {
-    if (disposed) return;
+    if (disposed || paused) return;
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.1, last ? (now - last) / 1000 : 0.016);
+    // Real gap for the fps watch; clamped gap for motion (no jumps after a stall).
+    const raw = last ? (now - last) / 1000 : 0.016;
     last = now;
-    renderFrame(dt);
+    if (fps.tick(raw)) {
+      cancelAnimationFrame(raf); // stop: no more frames from here
+      paused = gaveUp = true;
+      opts.onSlow?.(); // too slow: the app drops to the CSS stage
+      return;
+    }
+    renderFrame(Math.min(0.1, raw));
   };
+
+  // Hidden tab: stop drawing (saves battery). Visible again: resume without a time jump.
+  const onVisibility = () => {
+    if (disposed || gaveUp) return;
+    if (document.hidden) {
+      paused = true;
+      cancelAnimationFrame(raf);
+    } else if (paused) {
+      paused = false;
+      last = 0;
+      if (opts.autoStart !== false) raf = requestAnimationFrame(frame);
+    }
+  };
+  document.addEventListener('visibilitychange', onVisibility);
 
   // One step of the scene. Exposed through the handle's internals for tests.
   function renderFrame(dt: number) {
@@ -236,6 +263,7 @@ export function createStage3D(parent: HTMLElement, opts: Stage3DOptions = {}): S
       cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibility);
       for (const l of layers) l.dispose();
       layers.length = 0;
       scene.traverse((o) => {
