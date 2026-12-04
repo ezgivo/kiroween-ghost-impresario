@@ -12,6 +12,7 @@
     "bridge": "vite-node bridge/cli.ts"
   },
   "devDependencies": {
+    "@types/three": "0.158.0",
     "@types/ws": "^8.18.2",
     "fast-check": "^3.23.2",
     "jsdom": "^22.1.0",
@@ -21,6 +22,7 @@
   },
   "dependencies": {
     "jszip": "^3.10.2",
+    "three": "0.158.0",
     "ws": "^8.23.1"
   }
 }
