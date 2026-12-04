@@ -32,3 +32,18 @@ describe('AcpSession with fakeKiro', () => {
     expect(denied).toHaveLength(1);
   });
 });
+
+describe('real Kiro shape (kiro-cli 3.8.2)', () => {
+  it('denies an edit outside the project when the request carries only id + title', async () => {
+    const results: boolean[] = [];
+    const fake = createFakeKiro(() => ({
+      chunks: ['ok'],
+      tool: { kind: 'edit', path: '/etc/evil.txt' },
+      onToolResult: (a) => results.push(a),
+    }));
+    const s = new AcpSession(fake, '/tmp/proj');
+    await s.start();
+    await s.prompt('1', () => {});
+    expect(results).toEqual([false]);
+  });
+});

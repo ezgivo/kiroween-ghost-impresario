@@ -209,3 +209,8 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - Act 4: watch the animations: curtain, ghost float, flicker on FURIOUS, shake on DISAPPOINTED, message fade-in, typing dots, panel rise. Then turn on reduced motion and confirm all stop.
 - Act 4: finish an interview and check the closing line, approve image and the two buttons right under it.
 - Act 4: run `?demo=plantpal` and watch it type into the textarea.
+
+## Live check (real kiro-cli acp 3.8.2)
+- Streaming shapes match. Permission request only has id + title: acp.ts now merges the earlier tool_call update.
+- --trust-tools removed: trusted tools skipped the guard (write outside project worked). Live proof: outside write denied, inside write ok.
+- npm test 232 passed, typecheck and build ok. Details: docs/live-check.md.

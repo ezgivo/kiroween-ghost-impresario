@@ -49,19 +49,29 @@ export function createFakeKiro(script: (n: number, text: string) => FakeTurn): F
       if (turn.tool) {
         const id = ++reqId;
         const answer = new Promise<any>((r) => waiting.set(id, r));
+        // Real shape (kiro-cli 3.8.2): details come in a tool_call update, the request has only id + title.
         out({
           jsonrpc: '2.0',
-          id,
-          method: 'session/request_permission',
+          method: 'session/update',
           params: {
             sessionId: 'fake-session',
-            toolCall: {
+            update: {
+              sessionUpdate: 'tool_call',
               toolCallId: 't1',
               kind: turn.tool.kind,
               title: turn.tool.kind,
               locations: turn.tool.path ? [{ path: turn.tool.path }] : [],
               rawInput: turn.tool.rawInput ?? {},
             },
+          },
+        });
+        out({
+          jsonrpc: '2.0',
+          id,
+          method: 'session/request_permission',
+          params: {
+            sessionId: 'fake-session',
+            toolCall: { toolCallId: 't1', title: turn.tool.kind },
             options: [
               { optionId: 'yes', kind: 'allow_once' },
               { optionId: 'no', kind: 'reject_once' },

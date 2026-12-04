@@ -28,3 +28,12 @@ Checked 2026-12-04 against `kiro-cli 3.7.1` (`kiro-cli acp --help`, one short re
 - Tool ids (`fs_read`, `fs_write`) come from Kiro's docs; confirm with a real run.
 
 `design.md` needed no change.
+
+## Live check (2026-12-04, kiro-cli 3.8.2, logged in)
+Full text: `docs/live-check.md`.
+- `initialize`, `session/new`, `session/prompt` work as assumed. `agent_message_chunk` shape matches. Turn ends with `{stopReason:'end_turn'}`.
+- Kiro also sends `_kiro.dev/*` notifications (metadata, commands, mcp/oauth_request). The bridge ignores them. Good.
+- DIFFERENCE 1: `session/request_permission` carries only `toolCall:{toolCallId,title}`. Kind, path and input come earlier in a `session/update` with `sessionUpdate:'tool_call'`. Fix: `acp.ts` remembers tool_call updates by id and merges them.
+- DIFFERENCE 2: with `--trust-tools fs_read,fs_write` Kiro asks nothing. A write to `/tmp/...` outside the project went through. Fix: the bridge no longer passes `--trust-tools`. Without it, writes and shell ask, and the guard answers.
+- Reads inside the project are not asked. A read outside the project went through the shell tool (asked, denied).
+- Real option ids: `accept`, `reject` (kinds `allow_once`, `reject_once`). The guard picks by kind, so it works.

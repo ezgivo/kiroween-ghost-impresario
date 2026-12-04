@@ -18,6 +18,8 @@ export class AcpSession {
   private pending = new Map<number, Pending>();
   private sessionId = '';
   private onChunk: ((text: string) => void) | null = null;
+  // Real Kiro sends kind/path in a `tool_call` update; the later permission request only has id + title.
+  private tools = new Map<string, Record<string, unknown>>();
   /** Called for every denied tool request (for logs and tests). */
   onDenied: (reason: string) => void = () => {};
 
@@ -64,11 +66,21 @@ export class AcpSession {
     }
     if (m.method === 'session/update') {
       const u = m.params?.update;
+      if ((u?.sessionUpdate === 'tool_call' || u?.sessionUpdate === 'tool_call_update') && typeof u.toolCallId === 'string') {
+        const { kind, title, locations, rawInput } = u;
+        const prev = this.tools.get(u.toolCallId) ?? {};
+        const next = { ...prev };
+        for (const [k, v] of Object.entries({ kind, title, locations, rawInput })) if (v !== undefined) next[k] = v;
+        this.tools.set(u.toolCallId, next);
+      }
       if (u?.sessionUpdate === 'agent_message_chunk' && u.content?.type === 'text') this.onChunk?.(String(u.content.text));
       return;
     }
     if (m.method === 'session/request_permission') {
-      const { decision, result } = permissionReply(this.project, m.params ?? {});
+      const params = m.params ?? {};
+      const known = this.tools.get(params.toolCall?.toolCallId) ?? {};
+      const toolCall = { ...known, ...params.toolCall }; // fields in the request itself win
+      const { decision, result } = permissionReply(this.project, { ...params, toolCall });
       if (!decision.allow) this.onDenied(decision.reason);
       this.send({ jsonrpc: '2.0', id: m.id, result });
       return;
@@ -113,10 +125,11 @@ export class AcpSession {
   }
 }
 
-// Real child: `kiro-cli acp --trust-tools fs_read,fs_write`, working folder = the project.
-// No shell tool is trusted, and the guard denies anything else anyway.
+// Real child: `kiro-cli acp`, working folder = the project.
+// No --trust-tools: live check (kiro-cli 3.8.2) showed trusted tools skip permission requests,
+// so a trusted fs_write could write outside the project unseen. Untrusted, every write and shell asks the guard.
 export function spawnKiro(project: string, bin = 'kiro-cli'): AcpStreams {
-  const child = spawn(bin, ['acp', '--trust-tools', 'fs_read,fs_write'], {
+  const child = spawn(bin, ['acp'], {
     cwd: project,
     stdio: ['pipe', 'pipe', 'ignore'],
   });
