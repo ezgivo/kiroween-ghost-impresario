@@ -1,6 +1,29 @@
 // Guard: decides which Kiro tool requests the bridge allows. Pure, no I/O.
 // Rule: only file read/write, only inside the project folder. Everything else is denied.
+import { lstatSync, readlinkSync, realpathSync } from 'node:fs';
 import * as path from 'node:path';
+
+// Resolves symlinks of the deepest part that exists (the file may not exist yet).
+export function realish(p: string): string {
+  let cur = path.resolve(p);
+  const tail: string[] = [];
+  for (;;) {
+    try {
+      return path.join(realpathSync(cur), ...tail.reverse());
+    } catch {
+      try {
+        // A dangling symlink: follow its target by hand (Kiro could create the target file).
+        if (lstatSync(cur).isSymbolicLink()) return realish(path.join(path.resolve(path.dirname(cur), readlinkSync(cur)), ...tail.reverse()));
+      } catch {
+        /* not a link: walk up */
+      }
+      const up = path.dirname(cur);
+      if (up === cur) return path.resolve(p);
+      tail.push(path.basename(cur));
+      cur = up;
+    }
+  }
+}
 
 export interface PermissionOption {
   optionId: string;
@@ -21,8 +44,8 @@ export interface Decision {
 
 // True when `target` is the project folder or inside it. Resolves `..` first.
 export function isInside(project: string, target: string): boolean {
-  const root = path.resolve(project);
-  const abs = path.resolve(root, target); // relative paths count from the project
+  const root = realish(project);
+  const abs = realish(path.resolve(path.resolve(project), target)); // relative paths count from the project; symlinks are followed
   const rel = path.relative(root, abs);
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 }

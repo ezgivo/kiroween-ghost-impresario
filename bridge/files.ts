@@ -2,6 +2,7 @@
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
 import type { PackageFile } from '../src/engine/types';
+import { isInside } from './guard';
 
 const SPEC_FILES = ['requirements.md', 'design.md', 'tasks.md'];
 const OTHER_FILES = ['tests/acceptance.feature', 'PASS_CRITERIA.md', 'STATUS.md', '.kiro/steering/next.md', 'HOW_TO_USE.md'];
@@ -26,6 +27,7 @@ export async function readPackage(project: string): Promise<{ files: PackageFile
   const missing: string[] = [];
   for (const p of paths) {
     try {
+      if (!isInside(project, p)) throw new Error('symlink out of project'); // never send a file from outside
       files.push({ path: p, content: await fs.readFile(path.join(project, p), 'utf8') });
     } catch {
       missing.push(p);

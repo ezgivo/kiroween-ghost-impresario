@@ -88,6 +88,7 @@ export function createBridge(opts: BridgeOptions) {
       } catch {
         return send({ type: 'error', message: 'Bad message' });
       }
+      if (!m || typeof m !== 'object') return send({ type: 'error', message: 'Bad message' }); // e.g. JSON "null"
       if (m.type === 'hello') send({ type: 'ready', project: path.basename(project) });
       else if (m.type === 'bye') ws.close();
       else if (m.type === 'user' && typeof m.text === 'string') {
@@ -99,6 +100,7 @@ export function createBridge(opts: BridgeOptions) {
       }
     });
 
+    ws.on('error', () => {}); // an oversize frame emits 'error'; without a listener the bridge would crash
     ws.on('close', () => {
       client = null;
       session?.close(); // kills the child

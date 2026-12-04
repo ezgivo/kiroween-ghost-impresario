@@ -1,7 +1,7 @@
 # STATUS: The Ghost Impresario
 
-**Current act:** Act 6 and Act 7 code done (7.4 media and 7.5-7.6 still open); Act 8 not started
-**Last update:** 2026-12-04, Act 7 code wired (task 8.1)
+**Current act:** Act 8 done (Acts 1-8 complete; 7.6 trailer skipped). Next: Act 9 (owner plan)
+**Last update:** 2026-12-04, Act 8 release
 
 Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 
@@ -43,6 +43,24 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - [x] 5.4 Pace and speed option
 - [x] 5.5 Release
 
+## Act 6: Live Kiro bridge (sequential)
+- [x] 6.1-6.5
+
+## Act 7: Motion, finale, media (parallel)
+- [x] 7.1 Idle wander
+- [x] 7.2 Finale scene
+- [x] 7.3 Video layer
+- [x] 7.4 Generate media
+- [x] 7.5 Bridge docs and abuse tests
+- [ ] 7.6 Trailer (skipped: needs Node 22.19+)
+
+## Act 8: Integration and release (sequential)
+- [x] 8.1 Wire wander, video, finale
+- [x] 8.2 Live e2e with fake Kiro
+- [x] 8.3 Docs and live link
+- [x] 8.4 Screenshots and motion check
+- [x] 8.5 Release
+
 ## Test log
 | Act | `npm test` | Commit |
 |---|---|---|
@@ -52,6 +70,7 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 | Act 4 | pass (19 files, 144 tests); typecheck ok; build ok | see git log |
 | Assets wired | pass (20 files, 146 tests); typecheck ok; build ok; preview: 13 asset URLs all 200; real Chrome run of `?demo=plantpal` | see git log |
 | Act 5 | pass (21 files, 157 tests); typecheck ok; build ok; headless Chrome 1440x900 and 390x844 (`/tmp/ghost-impresario/act5-desktop.png`, `act5-mobile.png`), no page errors | see git log |
+| Act 8 | pass (32 files, 231 tests); typecheck ok; build ok; dist has no bridge code; headless Chrome screens in `docs/screens/`, no page errors | see git log |
 | Act 5: ghost size | pass (21 files, 157 tests); typecheck ok; build ok; headless Chrome 1440x900 and 390x844 (`/tmp/ghost-impresario/bigger-desktop.png`, `bigger-mobile.png`), no page errors | see git log |
 
 ## What was built
@@ -120,6 +139,55 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - A7-3: only the waiting loop is wired. `ghost-fly-left/right` are not (no wander-direction hook yet). `index.html` and `style.css` needed no change.
 - A7-4: no video file is in `public/assets/video/` yet; the PNG shows. Owner copies approved files from `assets-src/`.
 - Check by hand (Act 7): wait 6 s idle, he drifts and returns when you type; finale looks right and Escape/click skips it; reduced motion shows a 1 s still; dev server 404 for the missing video is harmless.
+
+## Act 7 media and bridge hardening (7.4-7.6)
+- 7.4 media (Wiro MCP): `assets-src/video/ghost-waiting-loop.mp4`, `ghost-fly-left.mp4`, `ghost-fly-right.mp4` and `assets-src/images/crew-1..3.png`. Log, checks and hand-off in `docs/asset-log.md`. Raw candidates stay in `assets-src/candidates/` (now in `.gitignore`, 14 MB, not committed).
+- 7.5 (other worker): `bridge/README.md`, `tests/bridge.abuse.test.ts` (13 tests: `..` path, symlink out, huge frame, rapid reconnect, junk JSON). `bridge/guard.ts` now follows symlinks; `bridge/files.ts` never sends a file whose real path is outside the project.
+- 7.6 trailer: SKIPPED. HyperFrames needs Node 22.19+, this machine has Node 16.13.2. It never blocks Act 8. To do later: install Node 22, then `cd trailer && npx hyperframes init`.
+
+## Act 8: integration and release (8.1-8.5)
+- 8.1 (committed with Act 7): wander, video, finale wired.
+- 8.2 `tests/live.e2e.test.ts`: real `bridge/server.ts` + `fakeKiro` + the page's real `createClient` over a real `ws` socket on a free port. Fake Kiro plays 4 PlantPal turns (`vague`, `approve`, `confirm`, `done`) and writes 8 files into a temp folder on the last one. Asserts: tags in order, no tag line in the text, `missing` empty, 8 paths in package order, each file content equal to the file on disk.
+- 8.3 `README.md`: Theatre vs Live table, 3-step Live run, live URL, Safari note. `.github/workflows/deploy.yml` needed no change (it builds only `dist/`).
+  - Tried by hand once: `npm run bridge -- --project <temp dir>` printed `Ghost bridge on ws://127.0.0.1:8787, project: ...`; `curl http://127.0.0.1:8787/` gave 426 (WebSocket only); headless Chrome on the preview with `?mode=live` showed the badge "Live Kiro". `npm install` and `git clone` were not re-run (repo already here). A real Kiro turn was not run (no `kiro-cli login` here).
+  - `dist/` check: no `WebSocketServer`, `kiro-cli`, `session/prompt`, `spawnKiro` in the build. Only the badge text "(no bridge found)" mentions the word.
+- 8.4 screenshots in `docs/screens/` (headless Chrome 158 on `npm run preview`, speed 1, JPEG 80%, 2.6 MB):
+
+| File | What it shows |
+|---|---|
+| `desktop-lobby-theatre.jpg`, `mobile-lobby-theatre.jpg` | Lobby, `?mode=rules`, badge "Theatre" |
+| `desktop-lobby-live.jpg`, `mobile-lobby-live.jpg` | Lobby with the local bridge running, badge "Live Kiro" (green) |
+| `*-wander-1.jpg`, `*-wander-2.jpg` | Idle ghost at two spots (about 8 s and 17 s after the curtain). Desktop: left by the chat, then right by the boxes |
+| `*-finale-1s/3s/5s.jpg` | Finale from `?demo=plantpal`: crew spread out, caption "Crew, to your desks.", crew return |
+| `*-result.jpg` | Result: closing line, Copy for Kiro, Download ZIP, 8 files, preview |
+| `reduced-finale-still.jpg`, `reduced-result.jpg` | Reduced motion: finale still, then result |
+
+  - No page errors in any run.
+  - Owner's copy step from `docs/asset-log.md` is not done yet, so `public/assets/` has no video and no crew PNGs. The shots show the PNG ghost (no video) and the finale crew made from tinted ghost PNGs.
+  - Found (not fixed, outside 8.4 files): finale crew images show a BLACK BOX around each crew ghost (no screen blend on `.finale-crew` in `src/ui/finale.css`), and a small white square "page" on each. Mobile result: the Mute button overlaps the closing-line bubble.
+- 8.5: `npm test` 32 files, 231 tests pass. `npm run typecheck` pass. `npm run build` ok.
+
+### Act 8 decisions
+- A8-1: 8.2 drives the page's real client (`src/live/client.ts`) in Node, not the jsdom page. The jsdom path with a fake client is already covered by `tests/app.live.test.ts`.
+- A8-2: the e2e socket class adds `Origin: http://localhost:5173`, because Node's `ws` sends no Origin and the bridge refuses that (browsers send one by themselves).
+- A8-3: headless Chrome ran with `--no-sandbox` (Chrome's own sandbox cannot start inside the agent sandbox; same as Act 5). Screens saved as JPEG to keep the repo small (9.2 MB PNG -> 2.6 MB).
+- A8-4: `assets-src/candidates` added to `.gitignore`. `.DS_Store` already ignored.
+- A8-5: Act 9 plan (owner edits in `tasks.md`, `.kiro/steering/tech.md`, `docs/prompts/next-chat-3d.md`) left out of this commit; only my 7.4/7.5/8.x ticks in `tasks.md` were staged.
+- A8-6: the bridge changes from the 7.5 worker (`bridge/guard.ts`, `bridge/files.ts`, `bridge/server.ts`) are committed with Act 8, because `tests/bridge.abuse.test.ts` needs them.
+
+### Costs
+| Tool | Spent (USD) | Cap (USD) |
+|---|---|---|
+| Wiro | 1.503 | 40 |
+| each::labs | 0 | 4 |
+
+### Check by hand (Act 8)
+- Real Live run: `kiro-cli login`, then `npm run bridge -- --project <empty dir>`, open the live link in Chrome. Badge "Live Kiro"? Real replies stream with tags? 8 files written and shown on the result?
+- Chrome on the live link (after push + Pages): Chrome may ask to allow local network access; allow it.
+- Safari on the live link: badge "Theatre", full Theatre run works.
+- Copy the media: run the hand-off in `docs/asset-log.md` (`cp assets-src/video/*.mp4 public/assets/video/`, `cp assets-src/images/crew-*.png public/assets/images/`). Then look at the waiting video and the finale crew.
+- Sound and video feel: does the waiting loop seam show? Do sounds fit the finale?
+- Finale crew black boxes and mobile Mute overlap (see 8.4 findings).
 
 ## Check by hand
 - Act 5: feel of the motion (idle float, crossfade, nod, sink, shake, furious, curtain, dust). Does anything jump?

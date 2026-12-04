@@ -2,7 +2,24 @@
 
 A grumpy ghost theatre impresario interviews you about your software project (the "play"). When the script is clear he approves it, and the app builds a file package for your real project. Kiroween 2026, Costume Contest.
 
-Everything runs in the browser. No backend, no AI calls, no API keys.
+Two modes:
+
+| | Theatre (default, the live link) | Live Kiro (your computer) |
+|---|---|---|
+| Who asks | Rules in the browser | Real Kiro, through a small local bridge |
+| Needs | Nothing | Node, `kiro-cli`, `kiro-cli login` |
+| Output | 8 files to copy or zip | 8 real files written into your project folder |
+
+The deployed site has no backend, no AI calls, no API keys. The bridge is local only, never deployed, and holds no key. No bridge found: the page plays Theatre by itself.
+
+## Live run (3 steps)
+1. `git clone https://github.com/ezgivo/kiroween-ghost-impresario.git` and `cd` into it
+2. `npm install`
+3. `npm run bridge -- --project <your-project-folder>`
+
+Then open the live link (or `npm run dev`) in Chrome. The badge in the lobby says "Live Kiro". Stop the bridge with Ctrl+C: the page goes back to Theatre.
+
+Safari blocks a secure page from talking to `ws://127.0.0.1`, so there the live link stays in Theatre. Use `npm run dev` and open `http://localhost:5173/?mode=live`, or use Chrome.
 
 ## Run it
 ```
@@ -18,7 +35,7 @@ npm run preview    # serve the build at http://localhost:4173/kiroween-ghost-imp
 Open `?demo=plantpal` and click "Enter the theatre". The PlantPal scenario types itself and ends on the result screen.
 
 - Local: http://localhost:4173/kiroween-ghost-impresario/?demo=plantpal (after `npm run preview`)
-- Live: https://ezgivo.github.io/kiroween-ghost-impresario/?demo=plantpal (live after the owner pushes and enables Pages: Settings > Pages > Source: GitHub Actions)
+- Live: https://ezgivo.github.io/kiroween-ghost-impresario/?demo=plantpal (needs Pages enabled: Settings > Pages > Source: GitHub Actions)
 
 ## The package
 The result screen has two buttons:
