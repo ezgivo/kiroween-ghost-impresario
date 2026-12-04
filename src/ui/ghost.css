@@ -1,6 +1,6 @@
 /* Ghost rendering. Only transform and opacity move, so nothing reflows.
    Black-background art + screen blend = translucent ghost. */
-.ghost-float, .ghost-rig, .ghost-fx { position: relative; width: 100%; height: 100%; }
+.ghost-wander, .ghost-float, .ghost-rig, .ghost-fx { position: relative; width: 100%; height: 100%; }
 
 /* Two stacked layers: the visible one is opaque, the other waits at 0 and they crossfade. */
 .ghost {
@@ -107,3 +107,6 @@
   .ghost-glow, .ghost-float, .ghost-fx, .ghost-fx.is-approve, .ghost-fx.is-irritated, .ghost-fx.is-furious { animation: none; }
   .ghost, .ghost-rig { transition: none; }
 }
+
+/* Loop video shows only on the waiting face; any other reaction hides it. */
+.ghost-rig:not([data-reaction='WAITING']) .ghost-video { opacity: 0; }

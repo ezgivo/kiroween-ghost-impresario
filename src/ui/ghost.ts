@@ -1,4 +1,6 @@
 import type { Reaction } from '../engine/types';
+import { createWander } from './wander';
+import { createGhostVideo } from './ghostVideo';
 
 // The ghost owns the reaction -> image + sound map (sound = bare filename or null).
 export const REACTIONS: Record<Reaction, { image: string; sound: string | null }> = {
@@ -13,6 +15,7 @@ export const REACTIONS: Record<Reaction, { image: string; sound: string | null }
 export interface Ghost {
   readonly img: HTMLImageElement; // the layer that is visible right now
   setReaction(r: Reaction): void;
+  touch(): void; // typing or a new line: send him home, restart the idle timer
 }
 
 const url = (image: string) => import.meta.env.BASE_URL + 'assets/images/' + image;
@@ -27,8 +30,10 @@ export function createGhost(root: HTMLElement, play: (file: string) => void): Gh
     parent.appendChild(d);
     return d;
   };
-  el('ghost-glow', root).setAttribute('aria-hidden', 'true');
-  const rig = el('ghost-rig', el('ghost-float', root));
+  // Wander wrapper: moves glow and body together, on top of float, rig and fx.
+  const wanderEl = el('ghost-wander', root);
+  el('ghost-glow', wanderEl).setAttribute('aria-hidden', 'true');
+  const rig = el('ghost-rig', el('ghost-float', wanderEl));
   const fx = el('ghost-fx', rig);
 
   // Two layers: the new face loads on the hidden one, then they crossfade.
@@ -48,6 +53,10 @@ export function createGhost(root: HTMLElement, play: (file: string) => void): Gh
   Object.values(REACTIONS).forEach(({ image }) => {
     new Image().src = url(image);
   });
+
+  // Optional loop video over the PNG. It shows only if the file loads; else the PNG stays.
+  createGhostVideo(fx, { src: import.meta.env.BASE_URL + 'assets/video/ghost-waiting-loop.mp4', poster: url(REACTIONS.WAITING.image) });
+  const wander = createWander(wanderEl);
 
   let active = 0;
   let current: Reaction | null = null;
@@ -102,5 +111,6 @@ export function createGhost(root: HTMLElement, play: (file: string) => void): Gh
       return layers[active];
     },
     setReaction,
+    touch: wander.touch,
   };
 }

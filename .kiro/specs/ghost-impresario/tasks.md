@@ -202,17 +202,17 @@ Each task lists **Files** (the only files it may create or edit) and **Done when
 
 ## Act 7: Motion, finale, media (`[parallel]`, no shared files)
 
-- [ ] **7.1 Idle wander** `[parallel]`
+- [x] **7.1 Idle wander** `[parallel]`
   - Files: `src/ui/wander.ts`, `src/ui/wander.css`, `tests/wander.test.ts`
   - Notes: Requirement 25. Controller only. Wiring into `ghost.ts` and `index.html` happens in 8.1.
   - Done when: fake-timer tests prove no move before 6 s, a move after, a return on `touch()`, a seeded repeatable sequence, spots inside bounds, and no move under reduced motion; the CSS file turns animation and transition off under reduced motion.
 
-- [ ] **7.2 Finale scene** `[parallel]`
+- [x] **7.2 Finale scene** `[parallel]`
   - Files: `src/ui/finale.ts`, `src/ui/finale.css`, `tests/finale.test.ts`
   - Notes: Requirement 26. `playFinale(root, opts)` builds its own layer in the DOM. Uses `import.meta.env.BASE_URL` image paths.
   - Done when: tests prove 5 to 7 crew nodes, the caption text in the DOM, the promise resolves after the time (fake timers), skip by click and by Escape resolves at once, reduced motion shows a still for 1 s, and the node count is cleaned up after.
 
-- [ ] **7.3 Video layer** `[parallel]`
+- [x] **7.3 Video layer** `[parallel]`
   - Files: `src/ui/ghostVideo.ts`, `src/ui/ghostVideo.css`, `tests/ghostVideo.test.ts`
   - Notes: Requirement 27. jsdom has no real playback, so tests fake `play()` and fire `loadeddata` and `error`.
   - Done when: tests prove it fades in on success, removes itself on error and on a rejected `play()`, never shows under reduced motion, and sets `muted`, `loop`, `playsinline`.
@@ -236,7 +236,7 @@ Each task lists **Files** (the only files it may create or edit) and **Done when
 
 ## Act 8: Integration and release (sequential)
 
-- [ ] **8.1 Wire wander, video, finale**
+- [x] **8.1 Wire wander, video, finale**
   - Files: `src/ui/ghost.ts`, `src/ui/ghost.css`, `src/main.ts`, `index.html`, `src/style.css`, `tests/ghost.test.ts`, `tests/app.test.ts`, `tests/polish.test.ts`
   - Notes: Requirements 25 to 27. Add `.ghost-wander`, call `touch()` on typing and line start, start video only when the file loads, call `playFinale` between approval and the result screen in both modes. No assertion weakened.
   - Done when: tests prove the finale runs before `#result` shows in Theatre and Live runs, the wander timer resets on typing, and the reaction image map still passes.

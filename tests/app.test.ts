@@ -80,4 +80,24 @@ describe('app wiring', () => {
     expect(document.getElementById('stage')!.hidden).toBe(true);
     expect(document.querySelectorAll('#file-list li').length).toBe(8);
   });
+
+  it('the finale runs before #result shows', () => {
+    document.getElementById('enter-btn')!.click();
+    for (const step of plantpal) submit(step.answer);
+    vi.advanceTimersByTime(60); // line done + result delay passed, finale (120 ms) still running
+    expect(document.getElementById('finale')).not.toBeNull();
+    expect(document.getElementById('result')!.hidden).toBe(true);
+    vi.advanceTimersByTime(2000);
+    expect(document.getElementById('finale')).toBeNull();
+    expect(document.getElementById('result')!.hidden).toBe(false);
+  });
+
+  it('typing sends the wandering ghost home', () => {
+    document.getElementById('enter-btn')!.click();
+    const wander = document.querySelector<HTMLElement>('.ghost-wander')!;
+    vi.advanceTimersByTime(6000); // idle: he drifts away
+    expect(wander.style.getPropertyValue('--wander-x')).not.toBe('0%');
+    document.getElementById('answer-input')!.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(wander.style.getPropertyValue('--wander-x')).toBe('0%');
+  });
 });

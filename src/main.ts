@@ -2,6 +2,10 @@
 import './style.css';
 import './ui/ghost.css';
 import './ui/stage.css';
+import './ui/wander.css';
+import './ui/ghostVideo.css';
+import './ui/finale.css';
+import { playFinale } from './ui/finale';
 import { AudioManager } from './ui/audio';
 import { createGhost } from './ui/ghost';
 import { createStage } from './ui/stage';
@@ -29,7 +33,7 @@ export function getSpeed(search = location.search): number {
 const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function initApp(): void {
+export function initApp(): { finaleThenResult(): void } {
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const audio = new AudioManager();
 
@@ -58,12 +62,16 @@ export function initApp(): void {
   let state = start().state;
 
   const stage = createStage(stageEl, {
-    onTyping: () => ghost.setReaction('LISTENING'),
+    onTyping: () => {
+      ghost.touch(); // wander timer resets while the user types
+      ghost.setReaction('LISTENING');
+    },
     onSubmit: (text) => {
       const r = answer(state, text);
       state = r.state;
       const approved = state.phase === 'APPROVED'; // decided now, not when the timer fires
       stage.setTyping(true);
+      ghost.touch(); // a new line starts: he comes home
       settled = new Promise<void>((resolve) => {
         const speak = () => {
           // His words follow after a short pause, like a real chat.
@@ -72,7 +80,7 @@ export function initApp(): void {
             stage.say(r.line, {
               wordMs,
               onDone: () => {
-                if (approved) wait(showResult, RESULT_DELAY_MS);
+                if (approved) wait(finaleThenResult, RESULT_DELAY_MS);
                 resolve();
               },
             });
@@ -88,6 +96,21 @@ export function initApp(): void {
       });
     },
   });
+
+  // Approval -> finale -> #result. Live mode (Act 6.4) calls this when Kiro says [[ghost: done]].
+  // The timer is a backup so the result never depends on a promise tick; `shown` makes it run once.
+  let shown = false;
+  function finaleThenResult() {
+    if (shown) return;
+    const go = () => {
+      if (shown) return;
+      shown = true;
+      showResult();
+    };
+    const ms = reduced ? 1000 : 6000 / speed;
+    void playFinale(document.body, { ms, reducedMotion: reduced, play: (f) => audio.play(f) }).then(go);
+    setTimeout(go, ms);
+  }
 
   function showResult() {
     const script = toScript(state);
@@ -130,6 +153,8 @@ export function initApp(): void {
       void runDemo($<HTMLFormElement>('answer-form'), { reduced, speed, settled: () => settled });
     }
   });
+
+  return { finaleThenResult };
 }
 
 // Tests call initApp() themselves after building the DOM.

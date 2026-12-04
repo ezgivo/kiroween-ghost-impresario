@@ -1,7 +1,7 @@
 # STATUS: The Ghost Impresario
 
-**Current act:** done (Act 5 complete)
-**Last update:** 2026-12-04, Act 5 done
+**Current act:** Act 7 done (7.4 media and 7.5-7.6 still open); Act 6 not started
+**Last update:** 2026-12-04, Act 7 code wired (task 8.1)
 
 Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 
@@ -99,6 +99,15 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - **A5-7:** four wrappers (idle, held pose, one-shot move, two layers) so moves add up. `is-thunder` now marks the DISAPPOINTED sink pose. Idle uses the individual `translate`, `rotate`, `scale` CSS properties (Chrome 104+, Safari 14.1+).
 - **A5-8:** curtain forces a style flush before opening, so the 2.5 s slide always animates.
 - **A5-9:** the ghost's repeated LISTENING (every keystroke) does nothing; the same face does not swap layers.
+
+## Act 7: motion, finale, video layer (7.1-7.3 + wiring 8.1)
+- Built: `.ghost-wander` wrapper in `ghost.ts` (idle drift, `touch()` on typing and on each new line); waiting-loop video layer (`assets/video/ghost-waiting-loop.mp4`, shown only on the WAITING face, only if the file loads); `playFinale` between approval and `#result`; new CSS imported in `main.ts`.
+- Tests: 24 files, 179 passed. Typecheck and build pass. New: finale runs before `#result`, typing sends the wanderer home, ghost wrapper plus video removal on error.
+- A7-1: `initApp()` now returns `{ finaleThenResult }`. Live mode (Act 6.4) calls it on `[[ghost: done]]`.
+- A7-2: result shows from the finale promise AND a backup timer (run once), so existing sync-timer tests stay unchanged.
+- A7-3: only the waiting loop is wired. `ghost-fly-left/right` are not (no wander-direction hook yet). `index.html` and `style.css` needed no change.
+- A7-4: no video file is in `public/assets/video/` yet; the PNG shows. Owner copies approved files from `assets-src/`.
+- Check by hand (Act 7): wait 6 s idle, he drifts and returns when you type; finale looks right and Escape/click skips it; reduced motion shows a 1 s still; dev server 404 for the missing video is harmless.
 
 ## Check by hand
 - Act 5: feel of the motion (idle float, crossfade, nod, sink, shake, furious, curtain, dust). Does anything jump?

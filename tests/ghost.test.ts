@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createGhost } from '../src/ui/ghost';
+import { stubMediaPlay } from './helpers';
 import type { Reaction } from '../src/engine/types';
 
+stubMediaPlay(); // jsdom cannot play video
 const BASE = import.meta.env.BASE_URL + 'assets/images/';
 
 const cases: [Reaction, string, string | null][] = [
@@ -50,5 +52,14 @@ describe('ghost view', () => {
     expect(ghost.img.classList.contains('ghost--placeholder')).toBe(true);
     ghost.setReaction('APPROVE');
     expect(ghost.img.classList.contains('ghost--placeholder')).toBe(false);
+  });
+
+  it('wraps the ghost in .ghost-wander and removes the video when its file fails', () => {
+    const { root } = setup();
+    expect(root.querySelector('.ghost-wander .ghost-float')).not.toBeNull();
+    const video = root.querySelector('video')!;
+    expect(video).not.toBeNull();
+    video.dispatchEvent(new Event('error')); // missing file: PNG stays
+    expect(root.querySelector('video')).toBeNull();
   });
 });

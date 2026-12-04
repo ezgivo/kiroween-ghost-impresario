@@ -1,0 +1,14 @@
+/* Wander layer: only transform moves. Values come from wander.ts. */
+.ghost-wander {
+  transform: translate(var(--wander-x, 0), var(--wander-y, 0)) scale(var(--wander-scale, 1));
+  transition: transform var(--wander-ms, 4s) cubic-bezier(0.45, 0, 0.2, 1);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost-wander {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}
