@@ -110,7 +110,7 @@ const aIn = ['-stream_loop', '-1', '-i', path.join(out, 'ambience.mp3')];
 cues.forEach((c) => aIn.push('-i', path.join(out, c.file)));
 let ag = `[0:a]atrim=0:${total.toFixed(2)},asetpts=N/SR/TB,volume=0.08,afade=t=in:st=0:d=3,afade=t=out:st=${(total - 4).toFixed(2)}:d=4[amb];`;
 cues.forEach((c, i) => { const ms = Math.round(c.t * 1000); ag += `[${i + 1}:a]adelay=${ms}|${ms},volume=1.3[a${i}];`; });
-ag += `[amb]${cues.map((_, i) => `[a${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=longest,atrim=0:${total.toFixed(2)},volume=2.0,alimiter=limit=0.9[aout]`;
+ag += `[amb]${cues.map((_, i) => `[a${i}]`).join('')}amix=inputs=${cues.length + 1}:normalize=0:duration=longest,atrim=0:${total.toFixed(2)},volume=2.0,alimiter=limit=0.8[aout]`;
 const audio = path.join(out, 'trailer-audio.m4a');
 execFileSync(FF, ['-y', '-loglevel', 'error', ...aIn, '-filter_complex', ag, '-map', '[aout]', '-c:a', 'aac', '-b:a', '160k', audio], { stdio: 'inherit' });
 const withAudio = path.join(out, 'trailer.mp4'), silent = path.join(out, 'trailer-silent.mp4');
