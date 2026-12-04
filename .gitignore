@@ -3,3 +3,4 @@ dist
 .DS_Store
 assets-src/candidates
 tools/trailer/node_modules
+assets-src/video/trailer
