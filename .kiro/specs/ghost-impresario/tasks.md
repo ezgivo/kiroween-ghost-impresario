@@ -260,3 +260,48 @@ Each task lists **Files** (the only files it may create or edit) and **Done when
 - [x] **8.5 Release**
   - Files: `STATUS.md`
   - Done when: `npm test`, `npm run typecheck`, `npm run build` pass; STATUS.md lists what was built, test results, every decision, costs, and what the owner checks by hand (real Live run with real Kiro, Chrome on the live link, Safari fallback, sound and video feel); commit `Act 8: live mode, finale, media`.
+
+---
+
+## Act 9: 3D stage with Three.js (owner-approved, after Act 8)
+
+Goal: the page feels like one flowing film scene, not a form. Reference: lusion.co (3D scene, parallax camera, particles, smooth transitions). Theatre and Live logic stay untouched. Only the look changes.
+
+- [ ] **9.1 Add Three.js and a Stage3D shell**
+  - Files: `package.json`, `src/stage3d/scene.ts`, `src/stage3d/scene.css`, `tests/stage3d.test.ts`
+  - Notes: Add `three` (dev bundle via Vite, pinned version that works with Vite 4 and Node 16). `createStage3D(canvasParent, opts)` returns `{ setMood(reaction), pulse(), startFinale(), dispose() }`. Full-screen canvas behind the UI. Scene: dark theatre room, curtains (two planes), stage floor, a spotlight cone. Pointer moves the camera a little (parallax). Test with a mocked WebGL context: the API exists and `dispose()` is safe.
+  - Done when: `npm run build` passes, tests pass, canvas shows in the browser.
+
+- [ ] **9.2 Atmosphere layers** `[parallel]`
+  - Files: `src/stage3d/particles.ts`, `src/stage3d/fog.ts`, `tests/stage3d.particles.test.ts`
+  - Notes: Dust particles in the light cone, drifting fog planes, light flicker. Counts scale down on small screens. No new image files.
+  - Done when: layers can be started and stopped; unit tests cover count scaling.
+
+- [ ] **9.3 Ghost on stage** `[parallel]`
+  - Files: `src/stage3d/ghostPlane.ts`, `tests/stage3d.ghost.test.ts`
+  - Notes: The ghost is a plane with the existing PNG (or the video from 7.3) as texture. Use additive blending so the black background vanishes (same idea as `mix-blend-mode: screen`). Idle float, wander between points, lean toward the pointer. Reaction swaps texture: reuse the map in `src/ui/ghost.ts`; do not duplicate it. Missing image: a soft glow shape, no error.
+  - Done when: texture changes per reaction in tests; missing file does not throw.
+
+- [ ] **9.4 Reaction effects** `[parallel]`
+  - Files: `src/stage3d/reactions.ts`, `tests/stage3d.reactions.test.ts`
+  - Notes: `setMood` effects. APPROVE: warm light, slow calm. DISAPPOINTED: light dims. IRRITATED: light flicker. FURIOUS: camera shake, red light, fog surge. Pure functions return parameters; the scene applies them.
+  - Done when: each reaction gives a different parameter set; FURIOUS is the strongest.
+
+- [ ] **9.5 Finale in 3D**
+  - Files: `src/stage3d/finale3d.ts`, `src/ui/finale.ts` (call only), `tests/finale3d.test.ts`
+  - Notes: Crew ghosts (5 to 6 planes) fly out, circle, take files, return, then the result screen opens. Keep the existing CSS finale as fallback when WebGL is missing.
+  - Done when: order is finale first, result second; fallback runs without WebGL.
+
+- [ ] **9.6 Layout: stage first**
+  - Files: `index.html`, `src/style.css`, `src/main.ts`, `tests/app.test.ts`
+  - Notes: Chat becomes a slim bottom panel over the stage. Smooth transitions between lobby, interview, finale and result (fade and camera move, no hard cuts). Keep all fixed element ids. No assertion weakened.
+  - Done when: all old tests pass; screenshots at 1440x900 and 390x844 saved in `docs/screens/`.
+
+- [ ] **9.7 Fallbacks and performance**
+  - Files: `src/stage3d/*`, `tests/stage3d.fallback.test.ts`
+  - Notes: No WebGL, `prefers-reduced-motion`, or low frame rate: drop to the current CSS stage. Cap pixel ratio at 2. Pause rendering when the tab is hidden. Sound code is not touched.
+  - Done when: fallback tests pass; the page works with WebGL off.
+
+- [ ] **9.8 Release**
+  - Files: `STATUS.md`
+  - Done when: `npm test`, `npm run typecheck`, `npm run build` pass; STATUS.md lists decisions and what the owner checks by hand (feel of motion, phone, Safari); commit `Act 9: 3D stage`. Do not push.

@@ -6,6 +6,7 @@ inclusion: always
 
 ## Stack
 - Vite + TypeScript. No UI framework.
+- Exception (Act 9, owner-approved): `three` for the 3D stage in `src/stage3d/`. Nothing else new. Without WebGL the page falls back to the CSS stage.
 - Vitest for tests.
 - fast-check for property-based tests of the answer classifier.
 - JSZip for the ZIP.
