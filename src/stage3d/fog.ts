@@ -35,7 +35,7 @@ export function createFog(opts: { width?: number } = {}): Layer {
       map: tex ?? undefined,
       color: 0x8a8296,
       transparent: true,
-      opacity: 0.12,
+      opacity: 0.22,
       depthWrite: false,
       side: DoubleSide,
     });
@@ -54,7 +54,7 @@ export function createFog(opts: { width?: number } = {}): Layer {
         m.position.x += dt * speed * (i % 2 ? 1 : -1);
         if (m.position.x > 10) m.position.x = -10; // wrap around
         if (m.position.x < -10) m.position.x = 10;
-        mats[i].opacity = 0.12 + mood.fogSurge * 0.35; // surge: thicker fog
+        mats[i].opacity = 0.22 + mood.fogSurge * 0.35; // surge: thicker fog
       });
     },
     dispose() {

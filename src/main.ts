@@ -5,6 +5,8 @@ import './ui/stage.css';
 import './ui/wander.css';
 import './ui/ghostVideo.css';
 import './ui/finale.css';
+import './stage3d/scene.css';
+import { mountStage3D, type MountedStage3D } from './stage3d/mount';
 import { playFinale } from './ui/finale';
 import { AudioManager } from './ui/audio';
 import { createGhost } from './ui/ghost';
@@ -22,7 +24,7 @@ import { reactionFor } from './engine/escalation';
 import { createClient, type LiveClient } from './live/client';
 import { pickMode, wantsLive, type Mode } from './live/mode';
 import { tagToVerdict } from './live/tags';
-import type { PackageFile } from './engine/types';
+import type { PackageFile, Reaction } from './engine/types';
 
 const FALLBACK_LINE = 'The wires are cut. Back to my rules.';
 
@@ -41,7 +43,7 @@ const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // `client`: tests pass a fake bridge client (or null). Default: the real one, except under tests.
-export function initApp(opts: { client?: LiveClient | null } = {}): { finaleThenResult(): void } {
+export function initApp(opts: { client?: LiveClient | null; stage3d?: MountedStage3D | null } = {}): { finaleThenResult(): void } {
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const audio = new AudioManager();
 
@@ -87,7 +89,23 @@ export function initApp(opts: { client?: LiveClient | null } = {}): { finaleThen
   }
 
   const stageEl = $('stage');
-  const ghost = createGhost($('ghost'), (f) => audio.play(f));
+  const domGhost = createGhost($('ghost'), (f) => audio.play(f));
+  // 3D stage (Act 9): null under tests and when WebGL is missing; then the CSS stage stays.
+  let s3d: MountedStage3D | null =
+    opts.stage3d !== undefined ? opts.stage3d : import.meta.env.MODE === 'test' || reduced ? null : mountStage3D(document.body, { finaleMs: 6000 / speed });
+  if (s3d && !s3d.supported) s3d = null;
+  if (s3d) {
+    document.body.classList.add('has-3d');
+    s3d.setScreen('lobby');
+  }
+  // One ghost handle: the DOM ghost keeps sound and CSS fallback, the 3D ghost mirrors it.
+  const ghost = {
+    setReaction(r: Reaction) {
+      domGhost.setReaction(r);
+      s3d?.setReaction(r);
+    },
+    touch: domGhost.touch,
+  };
   let state = start().state;
 
   const stage = createStage(stageEl, {
@@ -190,8 +208,9 @@ export function initApp(opts: { client?: LiveClient | null } = {}): { finaleThen
       showResult();
     };
     const ms = reduced ? 1000 : 6000 / speed;
-    void playFinale(document.body, { ms, reducedMotion: reduced, play: (f) => audio.play(f) }).then(go);
-    setTimeout(go, ms);
+    s3d?.setScreen('finale');
+    void playFinale(document.body, { ms, reducedMotion: reduced, play: (f) => audio.play(f), stage3d: s3d ?? undefined }).then(go);
+    setTimeout(go, s3d ? ms + 1500 : ms); // 3D runs on frames: give it a margin
   }
 
   function showResult() {
@@ -200,6 +219,7 @@ export function initApp(opts: { client?: LiveClient | null } = {}): { finaleThen
     const files = live ?? buildPackage(script!);
     const slug = live ? /^\.kiro\/specs\/([^/]+)\//.exec(live[0].path)?.[1] ?? 'project' : script!.slug;
     client?.close();
+    s3d?.setScreen('result');
     stageEl.hidden = true;
     $('result').hidden = false;
     createResult($('result'), files, {
@@ -230,6 +250,7 @@ export function initApp(opts: { client?: LiveClient | null } = {}): { finaleThen
     audio.play('sfx-curtain.mp3');
     audio.startAmbience();
     stage.openCurtain();
+    s3d?.setScreen('stage');
     settled = new Promise<void>((resolve) => stage.say(start().line, { wordMs, onDone: resolve }));
     ghost.setReaction('WAITING');
     $('answer-input').focus();

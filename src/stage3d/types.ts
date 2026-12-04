@@ -19,9 +19,12 @@ export interface Layer {
   dispose(): void;
 }
 
+export type Screen = 'lobby' | 'stage' | 'finale' | 'result';
+
 // Public handle returned by createStage3D.
 export interface Stage3D {
   readonly supported: boolean; // false = no WebGL: caller keeps the CSS stage
+  setScreen(screen: Screen): void; // camera glide + curtains
   setMood(reaction: import('../engine/types').Reaction): void;
   pulse(): void; // short light pulse, e.g. on each new ghost line
   startFinale(): Promise<void>; // 9.5 plugs in here; resolves when the flight is over

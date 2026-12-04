@@ -64,3 +64,49 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, #history:focu
   opacity: 1;
   color: #9fe3b0;
 }
+
+/* ---- Act 9: stage first. Only applies when the 3D stage runs (body.has-3d). ---- */
+body.has-3d { background: #07050b; }
+/* The 3D scene replaces the CSS backdrop, ghost, curtain and dust. */
+body.has-3d #stage { background: transparent; z-index: 1; }
+body.has-3d #stage::before,
+body.has-3d #ghost,
+body.has-3d #curtain,
+body.has-3d #dust { display: none; }
+body.has-3d main, body.has-3d #mute-btn { position: relative; z-index: 2; }
+body.has-3d #mute-btn { position: fixed; }
+
+/* Lobby sits on the stage with a soft shadow for contrast. */
+body.has-3d #lobby { text-shadow: 0 2px 16px #000; animation: screen-in 1s ease both; }
+
+/* Chat: slim glass strip at the bottom, centered. */
+body.has-3d #chat {
+  left: 50%; right: auto; top: auto; bottom: 1rem;
+  width: min(46rem, calc(100vw - 2rem));
+  height: auto; max-height: 38vh;
+  transform: translateX(-50%);
+  padding: 0.5rem 0.75rem;
+}
+body.has-3d #history { flex: 0 1 auto; max-height: 16vh; min-height: 3rem; }
+body.has-3d #answer-input { min-height: calc(2 * 1.4em + 1rem); }
+body.has-3d #curtain.is-open ~ #chat { animation: chat-in 1s 0.6s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+@keyframes chat-in { from { opacity: 0; transform: translate(-50%, 24px); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes screen-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Result: a readable glass panel over the stage, fading in. */
+body.has-3d #result {
+  max-width: 60rem; margin: 1rem auto; padding: 1rem;
+  background: rgba(20, 17, 28, 0.88);
+  border: 2px solid var(--accent); border-radius: 14px;
+  max-height: calc(100vh - 2rem); overflow: auto;
+  animation: screen-in 1.2s ease both;
+}
+
+@media (max-width: 640px) {
+  body.has-3d #chat { width: 100vw; bottom: 0; max-height: 44vh; border-radius: 14px 14px 0 0; border-bottom: 0; }
+  body.has-3d #history { max-height: 20vh; }
+  body.has-3d main { padding: 0.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.has-3d #lobby, body.has-3d #result, body.has-3d #curtain.is-open ~ #chat { animation: none; }
+}

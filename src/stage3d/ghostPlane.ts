@@ -51,6 +51,24 @@ function glowTexture(): Texture | null {
   }
 }
 
+// Edge mask: fades the plane's border to nothing, so the PNG's not-quite-black box never shows.
+function edgeMask(): Texture | null {
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    if (!g) return null;
+    const grad = g.createRadialGradient(64, 60, 30, 64, 64, 66);
+    grad.addColorStop(0, '#fff');
+    grad.addColorStop(1, '#000');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    return new CanvasTexture(c);
+  } catch {
+    return null;
+  }
+}
+
 export function createGhostPlane(opts: GhostPlaneOptions = {}): GhostPlane {
   const baseUrl = opts.baseUrl ?? import.meta.env.BASE_URL;
   const loader = opts.loadTexture ? null : new TextureLoader();
@@ -59,10 +77,15 @@ export function createGhostPlane(opts: GhostPlaneOptions = {}): GhostPlane {
     transparent: true,
     blending: AdditiveBlending,
     depthWrite: false,
+    depthTest: false, // the floor and fog never cut him
     color: 0xffffff,
   });
-  const geometry = new PlaneGeometry(2.4, 2.4);
+  const mask = edgeMask();
+  if (mask) material.alphaMap = mask; // alpha scales the additive glow
+  const geometry = new PlaneGeometry(3.6, 4.8) // same 3:4 shape as the PNG;
   const mesh = new Mesh(geometry, material);
+  mesh.renderOrder = 10; // drawn after the room
+  const BASE_Y = 2.6; // feet just above the stage floor
   group.add(mesh);
 
   let image: string = REACTIONS.WAITING.image;
@@ -144,7 +167,7 @@ export function createGhostPlane(opts: GhostPlaneOptions = {}): GhostPlane {
       const f = phase - i;
       const s = f * f * (3 - 2 * f);
       const bob = Math.sin(time * 1.3 * calm) * 0.12;
-      group.position.set(a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s + bob, 0);
+      group.position.set(a[0] + (b[0] - a[0]) * s, BASE_Y + a[1] + (b[1] - a[1]) * s + bob, 0.5);
       const k = Math.min(1, dt * 4);
       leanX += (look.x - leanX) * k;
       leanY += (look.y - leanY) * k;
@@ -158,6 +181,7 @@ export function createGhostPlane(opts: GhostPlaneOptions = {}): GhostPlane {
       token++;
       owned.forEach((t) => t.dispose?.());
       glow?.dispose?.();
+      mask?.dispose?.();
       geometry.dispose();
       material.dispose();
       group.remove(mesh);
