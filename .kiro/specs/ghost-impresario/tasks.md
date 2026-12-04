@@ -174,27 +174,27 @@ Each task lists **Files** (the only files it may create or edit) and **Done when
 
 ## Act 6: Live Kiro bridge (sequential)
 
-- [ ] **6.1 ACP spike and fake Kiro**
+- [x] **6.1 ACP spike and fake Kiro**
   - Files: `bridge/acp.ts`, `bridge/fakeKiro.ts`, `tests/bridge.acp.test.ts`, `docs/acp-notes.md`
   - Notes: Requirements 21, 22. Start the real `kiro-cli acp` once, record the real method names, update shape and tool ids in `docs/acp-notes.md`. Build `fakeKiro.ts` (a stdio JSON-RPC child that replays a scripted reply with a tag line) so every later test runs without Kiro or credits. If the real names differ from design.md, change design.md first and say so in STATUS.md.
   - Done when: the test starts `acp.ts` against `fakeKiro`, sends one prompt, gets streamed chunks and a turn end.
 
-- [ ] **6.2 Guard, files, server**
+- [x] **6.2 Guard, files, server**
   - Files: `bridge/guard.ts`, `bridge/files.ts`, `bridge/server.ts`, `bridge/interview-prompt.md`, `package.json` (scripts `bridge`, dep `ws`), `tests/bridge.server.test.ts`
   - Notes: Requirements 23, 24. Prompt text comes from `docs/prompts/interview-prompt.md` (copy it as is).
   - Done when: tests prove a bad origin is refused, a second client is refused, a path outside `--project` is denied, a shell tool request is denied, a message over 8 KB is refused, and `files.ts` returns the eight paths and lists missing ones.
 
-- [ ] **6.3 Page client, tags, mode**
+- [x] **6.3 Page client, tags, mode**
   - Files: `src/live/protocol.ts`, `src/live/tags.ts`, `src/live/client.ts`, `src/live/mode.ts`, `tests/live.tags.test.ts`, `tests/live.client.test.ts`, `tests/live.mode.test.ts`
   - Notes: Requirements 21, 22. fast-check property: `parseTag` never throws and never leaves a tag line in the visible text. `client.detect()` resolves within 1.5 s with `false` on failure.
   - Done when: tests cover all seven tags, a missing tag (= probe), a malformed tag, a closed socket, 20 s silence (fake timers), and `pickMode` for `?mode=rules`, `?mode=live`, `?demo=plantpal`, no bridge.
 
-- [ ] **6.4 Wire Live mode into the page**
+- [x] **6.4 Wire Live mode into the page**
   - Files: `src/main.ts`, `index.html`, `src/style.css`, `tests/app.live.test.ts`
   - Notes: Requirements 21 to 23. Badge `#mode-badge` in the lobby. In Live mode, a user answer goes to `client.send`, the line and tag come back, `reactionFor(verdict, streak)` sets face and sound. On any failure switch to Theatre and say the fallback line. Theatre mode code paths and every existing test stay as they are.
   - Done when: an app test with a fake socket plays a full Live run to the result screen, and a second test breaks the socket mid-interview and ends in Theatre mode. All Act 1-5 tests still pass with no assertion changed.
 
-- [ ] **6.5 Release**
+- [x] **6.5 Release**
   - Files: `STATUS.md`
   - Done when: `npm test`, `npm run typecheck`, `npm run build` pass; `dist/` contains no `bridge` code; STATUS.md updated; commit `Act 6: live Kiro bridge`.
 

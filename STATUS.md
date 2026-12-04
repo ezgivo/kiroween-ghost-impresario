@@ -1,6 +1,6 @@
 # STATUS: The Ghost Impresario
 
-**Current act:** Act 7 done (7.4 media and 7.5-7.6 still open); Act 6 not started
+**Current act:** Act 6 and Act 7 code done (7.4 media and 7.5-7.6 still open); Act 8 not started
 **Last update:** 2026-12-04, Act 7 code wired (task 8.1)
 
 Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
@@ -60,6 +60,18 @@ Source of truth: `.kiro/specs/ghost-impresario/tasks.md`.
 - **Act 2:** answer classifier and probes, escalation and ghost lines, package templates and builder (8 files), Copy-for-Kiro prompt, ZIP, audio manager, ghost / stage / result views, GitHub Pages workflow.
 - **Act 3:** interview reducer and script, PlantPal end-to-end test (now run), app wiring (lobby, curtain, interview, result), `?demo=plantpal` autoplay, accessibility checks, curtain / float / flicker animations, README.
 - **Act 4:** chat panel (history, avatar, auto-growing textarea, typing indicator), closing line on the result screen, shake on thunder, message fade-in, typing dots, panel rise.
+
+## Act 6: live Kiro bridge (6.1-6.5)
+- Built: `bridge/` (acp, guard, files, server, cli, fakeKiro, interview-prompt.md copied as is), `src/live/` (protocol, tags, client, mode), `#mode-badge` in the lobby, Live branch in `src/main.ts`. Script: `npm run bridge -- --project <dir>` (vite-node, Node 16 ok). New deps: `ws`, `@types/ws`.
+- Tests: all green, 6 new files (bridge.acp, bridge.server, live.tags, live.client, live.mode, app.live). Every one uses fakeKiro or a fake client. No existing assertion changed. `dist/` has no bridge code (checked for WebSocketServer, kiro-cli, session/prompt).
+- Real `kiro-cli acp` (3.7.1) run once: `initialize` and `session/new` work. This machine was not logged in, so prompt streaming was NOT seen live. See `docs/acp-notes.md`. `design.md` needed no change.
+- A6-1: the interview prompt is sent as its own first `session/prompt`; its reply is dropped. The page shows the usual first question itself.
+- A6-2: after `[[ghost: done]]` the bridge reads the 8 files. If some are missing it asks Kiro once, silently, then sends `files` with the rest listed in `missing`. No files at all: page falls back to Theatre.
+- A6-3: failure of any kind (error, close, 20 s silence, also 20 s wait for files after `done`) gives "The wires are cut. Back to my rules." and a fresh Theatre interview.
+- A6-4: `initApp({client})` takes a fake client; under tests the default is no client, so old tests never open a socket.
+- A6-5: `?mode=live` with no bridge: badge says "Theatre (no bridge found)".
+- A6-6: guard allows only tool kinds `read` and `edit` with every path inside `--project`; the bridge trusts only `fs_read,fs_write` and answers all other Kiro requests with an error.
+- Check by hand (Act 6): `kiro-cli login`, then `npm run bridge -- --project <empty dir>`, open `http://localhost:5173/?mode=live`. Badge "Live Kiro"? Does a real reply stream and end with a tag? If chunks or permission shapes differ, fix `bridge/acp.ts` only. Do the 8 files appear and reach the result screen? Stop the bridge: page goes to Theatre.
 
 ## Test results
 - `npm test`: 19 files, 132 tests pass (includes PlantPal e2e, fast-check properties, jsdom UI tests, demo with fake timers).

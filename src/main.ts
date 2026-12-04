@@ -18,6 +18,13 @@ import { buildZip } from './package/zip';
 import { closing } from './engine/lines';
 import { REACTIONS } from './ui/ghost';
 import { runDemo } from './demo/autoplay';
+import { reactionFor } from './engine/escalation';
+import { createClient, type LiveClient } from './live/client';
+import { pickMode, wantsLive, type Mode } from './live/mode';
+import { tagToVerdict } from './live/tags';
+import type { PackageFile } from './engine/types';
+
+const FALLBACK_LINE = 'The wires are cut. Back to my rules.';
 
 const RESULT_DELAY_MS = 1500; // time to read "I will stage it" before the result
 const THINK_MS = 700; // "He is listening..." pause before his line appears
@@ -33,7 +40,8 @@ export function getSpeed(search = location.search): number {
 const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function initApp(): { finaleThenResult(): void } {
+// `client`: tests pass a fake bridge client (or null). Default: the real one, except under tests.
+export function initApp(opts: { client?: LiveClient | null } = {}): { finaleThenResult(): void } {
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const audio = new AudioManager();
 
@@ -57,6 +65,27 @@ export function initApp(): { finaleThenResult(): void } {
   // Resolves when the ghost has finished reacting and speaking; the demo waits on it.
   let settled: Promise<void> = Promise.resolve();
 
+  // Live Kiro mode (Act 6): a local bridge answers; otherwise Theatre, silently.
+  const client = opts.client !== undefined ? opts.client : import.meta.env.MODE === 'test' ? null : createClient();
+  let mode: Mode = 'rules';
+  let liveStreak = 0; // counted here with the same rule as Theatre; reactionFor is reused as is
+  let liveFiles: PackageFile[] | null = null;
+  let liveDone = false; // Kiro said [[ghost: done]] and the line has been shown
+  const badge = $('mode-badge');
+  const showBadge = (note = '') => {
+    badge.textContent = mode === 'live' ? 'Live Kiro' : 'Theatre' + note;
+    badge.dataset.mode = mode;
+    badge.title = mode === 'live' && client ? `Project: ${client.project()}` : '';
+  };
+  showBadge();
+  const search0 = location.search;
+  if (client && new URLSearchParams(search0).get('mode') !== 'rules' && !isDemo()) {
+    void client.detect().then((found) => {
+      mode = pickMode(location.search, found);
+      showBadge(wantsLive(location.search) && !found ? ' (no bridge found)' : '');
+    });
+  }
+
   const stageEl = $('stage');
   const ghost = createGhost($('ghost'), (f) => audio.play(f));
   let state = start().state;
@@ -67,6 +96,7 @@ export function initApp(): { finaleThenResult(): void } {
       ghost.setReaction('LISTENING');
     },
     onSubmit: (text) => {
+      if (mode === 'live' && client) return liveSubmit(text, client);
       const r = answer(state, text);
       state = r.state;
       const approved = state.phase === 'APPROVED'; // decided now, not when the timer fires
@@ -97,6 +127,58 @@ export function initApp(): { finaleThenResult(): void } {
     },
   });
 
+  // Live: the user's text goes to Kiro; his line and tag come back. No classifying here.
+  function liveSubmit(text: string, c: LiveClient) {
+    stage.setTyping(true); // "He is listening..."
+    ghost.touch();
+    ghost.setReaction('LISTENING');
+    c.send(text);
+  }
+
+  function toTheatre() {
+    if (mode !== 'live') return;
+    mode = 'rules';
+    liveDone = false;
+    liveFiles = null;
+    showBadge();
+    stage.setTyping(false);
+    state = start().state; // Theatre starts its own interview
+    ghost.setReaction('IRRITATED');
+    stage.say(`${FALLBACK_LINE} ${start().line}`, { wordMs });
+  }
+
+  function tryLiveFinish() {
+    if (mode === 'live' && liveDone && liveFiles) finaleThenResult();
+  }
+
+  if (client) {
+    client.onLine((line, tag) => {
+      if (mode !== 'live') return;
+      const verdict = tagToVerdict(tag);
+      if (verdict) {
+        liveStreak = verdict === 'CLEAR' ? 0 : liveStreak + 1;
+        ghost.setReaction(reactionFor(verdict, liveStreak));
+      } else ghost.setReaction(tag === 'done' ? 'APPROVE' : 'WAITING'); // confirm keeps the streak
+      stage.setTyping(false);
+      stage.say(line || '...', {
+        wordMs,
+        onDone: () => {
+          if (tag === 'done') {
+            liveDone = true;
+            tryLiveFinish();
+          }
+        },
+      });
+    });
+    client.onFiles((files) => {
+      if (mode !== 'live') return;
+      if (files.length === 0) return toTheatre(); // nothing written: fall back
+      liveFiles = files;
+      tryLiveFinish();
+    });
+    client.onFail(toTheatre);
+  }
+
   // Approval -> finale -> #result. Live mode (Act 6.4) calls this when Kiro says [[ghost: done]].
   // The timer is a backup so the result never depends on a promise tick; `shown` makes it run once.
   let shown = false;
@@ -113,8 +195,11 @@ export function initApp(): { finaleThenResult(): void } {
   }
 
   function showResult() {
-    const script = toScript(state);
-    const files = buildPackage(script);
+    const live = mode === 'live' ? liveFiles : null; // Live: the real files Kiro wrote
+    const script = live ? null : toScript(state);
+    const files = live ?? buildPackage(script!);
+    const slug = live ? /^\.kiro\/specs\/([^/]+)\//.exec(live[0].path)?.[1] ?? 'project' : script!.slug;
+    client?.close();
     stageEl.hidden = true;
     $('result').hidden = false;
     createResult($('result'), files, {
@@ -123,7 +208,7 @@ export function initApp(): { finaleThenResult(): void } {
         const url = URL.createObjectURL(await buildZip(files, 'blob'));
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${script.slug}-kiro-package.zip`;
+        a.download = `${slug}-kiro-package.zip`;
         a.click();
         URL.revokeObjectURL(url);
       },

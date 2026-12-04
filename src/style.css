@@ -49,3 +49,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, #history:focu
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Lobby badge: "Theatre" (rules) or "Live Kiro" (bridge found). */
+.mode-badge {
+  display: inline-block;
+  margin: 1rem 0 0;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.mode-badge[data-mode='live'] {
+  opacity: 1;
+  color: #9fe3b0;
+}
