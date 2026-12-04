@@ -6,10 +6,13 @@ You are working in the repo `kiroween-ghost-impresario`. Read `.kiro/steering/*.
 Finish Acts 6, 7 and 8 tonight, with no questions unless a rule below says stop.
 
 ## Order
-1. Start task 7.4 (media generation) in a parallel worker right now. It touches no source file. Brief: `docs/prompts/asset-prompts.md`. It needs the Wiro and each::labs MCP tools. If a tool is missing, the worker logs what was blocked and finishes the rest.
-2. Meanwhile run Act 6 (6.1 to 6.5) yourself, in order.
-3. Then run Act 7 tasks 7.1, 7.2, 7.3, 7.5 as parallel workers (7.6 trailer only if Node 22.19+ is available, otherwise skip and log). One worker per task, file ownership as listed in tasks.md.
-4. Then run Act 8 (8.1 to 8.5) yourself, in order.
+The owner wants to SEE visual progress around 21:00. So the visual parts go first. Bridge work follows.
+
+1. Start now, in parallel workers: 7.4 (media), 7.1 (wander), 7.2 (finale), 7.3 (video layer). 7.4 needs the Wiro and each::labs MCP tools; if a tool is missing, the worker logs what was blocked and finishes the rest. Brief for 7.4: `docs/prompts/asset-prompts.md`. One worker per task, file ownership as listed in tasks.md.
+2. When 7.1 to 7.3 are done: run task 8.1 (wire wander, video, finale) at once. Run tests, commit `Act 7: motion, finale, video layer` (include 8.1 in this commit and tick it in tasks.md), then start `npm run dev` and tell the owner the local URL. This is the 21:00 checkpoint. Do not stop; keep going.
+3. Then Act 6 (6.1 to 6.5), in order. Run 7.5 (bridge docs and abuse tests) as a parallel worker once 6.2 is done.
+4. As soon as 7.4 is done, tell the owner which files in `assets-src/` are ready to copy. Keep going.
+5. Then the rest of Act 8 (8.2 to 8.5), in order. 7.6 trailer only if Node 22.19+ is available, otherwise skip and log.
 
 ## Per act
 - Run `npm test`, `npm run typecheck`, `npm run build`.
