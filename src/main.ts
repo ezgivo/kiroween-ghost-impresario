@@ -94,7 +94,8 @@ export function initApp(opts: { client?: LiveClient | null; stage3d?: MountedSta
   const domGhost = createGhost($('ghost'), (f) => audio.play(f));
   // 3D stage (Act 9): null under tests and when WebGL is missing; then the CSS stage stays.
   let s3d: MountedStage3D | null =
-    opts.stage3d !== undefined ? opts.stage3d : import.meta.env.MODE === 'test' || reduced ? null : mountStage3D(document.body, { finaleMs: 6000 / speed, onSlow: () => dropTo2D() });
+    // `?flat` keeps the photo stage (stage.png) and skips 3D, e.g. for screen recording.
+    opts.stage3d !== undefined ? opts.stage3d : import.meta.env.MODE === 'test' || reduced || new URLSearchParams(location.search).has('flat') ? null : mountStage3D(document.body, { finaleMs: 6000 / speed, onSlow: () => dropTo2D() });
   if (s3d && !s3d.supported) s3d = null;
   // Too slow (9.7): drop the 3D stage for good and show the CSS stage again.
   function dropTo2D() {
