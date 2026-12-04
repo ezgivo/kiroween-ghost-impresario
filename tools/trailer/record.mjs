@@ -49,11 +49,12 @@ const BEATS = [
 const sleep = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const browser = await chromium.launch({
   headless: true,
-  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+  // Real GPU (Metal) gives ~60 fps; SwiftShader gave ~10 fps while recording, which looked choppy.
+  args: ['--no-sandbox', '--use-angle=metal', '--enable-gpu-rasterization', '--ignore-gpu-blocklist', '--enable-zero-copy', '--autoplay-policy=no-user-gesture-required'],
 });
 const vdir = path.join(out, 'raw');
 fs.rmSync(vdir, { recursive: true, force: true });
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 810 }, recordVideo: { dir: vdir, size: { width: 1440, height: 810 } } });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, recordVideo: { dir: vdir, size: { width: 1280, height: 720 } } });
 const page = await ctx.newPage();
 const t0 = Date.now();
 const now = () => +((Date.now() - t0) / 1000).toFixed(2);
@@ -68,7 +69,7 @@ const reactionsSeen = [];
 await page.addInitScript(() => {
   addEventListener('DOMContentLoaded', () => {
     const d = document.createElement('div');
-    d.style.cssText = 'position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(255,255,255,.85);border:2px solid #222;box-shadow:0 0 8px #fff8;z-index:2147483647;pointer-events:none;transition:transform .08s,left .9s cubic-bezier(.45,0,.2,1),top .9s cubic-bezier(.45,0,.2,1)';
+    d.style.cssText = 'position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(255,255,255,.85);border:2px solid #222;box-shadow:0 0 8px #fff8;z-index:2147483647;pointer-events:none;transition:transform .08s,left .7s cubic-bezier(.45,0,.2,1),top .7s cubic-bezier(.45,0,.2,1)';
     document.documentElement.appendChild(d);
     addEventListener('mousemove', (e) => { d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; }, true);
     addEventListener('mousedown', () => (d.style.transform = 'scale(.7)'), true);
@@ -83,7 +84,7 @@ async function moveTo(sel) {
   // while recording, which was the cause of the long idle stretches in the first take.
   const b = await page.locator(sel).boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
-  await sleep(1.0);
+  await sleep(0.8);
   return b;
 }
 
@@ -91,8 +92,8 @@ try {
   await page.goto(url);
   mark('lobby');
   lobbyT = timings.lobby;
-  await page.mouse.move(1200, 700);
-  await sleep(2.5); // lobby hold (mux slows/extends it to fill the script's 14 s title scene)
+  await page.mouse.move(1100, 650);
+  await sleep(6.5); // live lobby: title and drifting ghost play while the narrator speaks (real seconds, no freeze)
   mark('lobby_hold_end');
   await moveTo('#enter-btn');
   mark('click_enter');
@@ -133,11 +134,16 @@ try {
   // Finale: wait for result screen.
   await page.waitForSelector('#copy-btn', { state: 'visible', timeout: 60000 }).catch((e) => failures.push('result not shown: ' + e.message));
   mark('result_screen');
-  await sleep(1.0);
+  await sleep(1.5);
+  // Show the file list live for the narrator (list of eight files), slow glide over it.
+  const fl = await page.locator('#file-list').boundingBox().catch(() => null);
+  if (fl) { await page.mouse.move(fl.x + fl.width / 2, fl.y + 30); await sleep(1.2); await page.mouse.move(fl.x + fl.width / 2, fl.y + Math.min(fl.height - 10, 160)); }
+  await sleep(6.5);
+  mark('files_shown');
   await moveTo('#copy-btn'); // glide 0.9 s + 1.0 s: click about 2 s after the result screen shows
   mark('click_copy');
   await page.mouse.down(); await sleep(0.1); await page.mouse.up();
-  await sleep(4);
+  await sleep(9);
   mark('end');
 } catch (e) {
   failures.push('fatal: ' + e.message);
