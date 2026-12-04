@@ -318,3 +318,118 @@ When done, list the files you created.
 - Word-by-word lines apply to everyone, with the result screen timed after the line ends.
 - Timing tests pass `?speed=50`. No assertion changes.
 
+
+---
+
+# Acts 6-8: Live Kiro mode, wander, finale, video
+
+## Big picture
+```
+Browser page (Pages or localhost)
+  Theatre mode:  engine (rules)  ->  ghost face/sound   (unchanged)
+  Live mode:     src/live/client  <--WebSocket-->  bridge/server  <--stdio ACP-->  kiro-cli acp
+                 tag -> verdict -> reactionFor() -> ghost face/sound
+```
+- Both modes feed the same `Ghost`, `Stage`, `Result`. Only the source of the ghost's line and verdict differs.
+- "Kiro scope mode" means Kiro's spec flow (requirements, design, tasks). The Kiro chat itself cannot be put in an iframe, so the page owns the chat UI and Kiro runs behind it.
+
+## New file layout
+```
+bridge/
+  server.ts            WebSocket server, origin check, one client, size cap
+  acp.ts               spawns `kiro-cli acp`, JSON-RPC over stdio, session/prompt stream
+  guard.ts             path check (inside --project), tool allow-list, permission replies
+  files.ts             reads the eight package paths from --project
+  interview-prompt.md  the instruction Kiro gets at session start
+  README.md            how to run, how the live link finds it
+src/live/
+  protocol.ts          message shapes shared with the bridge (no imports from bridge/)
+  tags.ts              parseTag(text) -> { text, tag }; tagToVerdict(tag)
+  client.ts            detect(), connect(), send(text), onLine(cb), onDone(cb), close()
+  mode.ts              pickMode(url, detectResult) -> 'live' | 'rules'
+src/ui/
+  wander.ts / wander.css     idle drift controller
+  finale.ts / finale.css     crew scene
+  ghostVideo.ts              optional video layer with PNG fallback
+assets-src/                  raw generated media (owner copies to public/assets)
+docs/asset-log.md, docs/prompts/
+trailer/                     optional HyperFrames project (own package.json, Node 22.19+)
+```
+
+## Wire protocol (`src/live/protocol.ts`)
+Browser to bridge:
+```ts
+{ type: 'hello' }
+{ type: 'user', text: string }          // max 8 KB
+{ type: 'bye' }
+```
+Bridge to browser:
+```ts
+{ type: 'ready', project: string }       // folder name only
+{ type: 'chunk', text: string }          // streamed Kiro text
+{ type: 'turn-end' }                     // Kiro finished this reply
+{ type: 'files', files: PackageFile[], missing: string[] }
+{ type: 'error', message: string }
+```
+- The page buffers `chunk` text until `turn-end`, then parses the tag and shows the whole line (the word-by-word reveal already exists in `stage.say`).
+- Any `error`, close, or 20 s of silence: page switches to Theatre mode and the ghost says one line: "The wires are cut. Back to my rules."
+
+## Tags (`src/live/tags.ts`)
+- Last non-empty line of the reply must match `^\[\[ghost:\s*(approve|probe|vague|dodge|nonsense|confirm|done)\s*\]\]$`.
+- `parseTag` returns the text without that line and the tag (default `probe`).
+- Verdict map: approve -> CLEAR, probe -> OPEN_DOOR, vague -> VAGUE, dodge -> DODGE, nonsense -> NONSENSE. `confirm` keeps the WAITING face and does not change the streak. `done` triggers the finale, then `files`.
+- `streak` is counted in the page with the same rule as Theatre (clear answer resets). No new engine code: `reactionFor` is reused as is.
+
+## Bridge (`bridge/`)
+- `acp.ts` start: `kiro-cli acp --trust-tools <read,write>` with `cwd = --project`. Calls `initialize`, `session/new`, then on the first user message sends the interview prompt as its own `session/prompt` and the user text after. The exact method names and tool ids are confirmed in task 6.1 against the installed `kiro-cli` (3.7.x), and fixed in a fake ACP server used by tests.
+- `guard.ts` answers every `session/request_permission`: allow only file read or write whose resolved path is inside `--project`; deny the rest and tell Kiro why.
+- `server.ts` checks `Origin` on upgrade, refuses a second connection, kills the child on close.
+- `files.ts` returns the eight paths; the slug comes from the `.kiro/specs/<slug>` folder Kiro created.
+- Start: `npm run bridge -- --project ../my-real-project`. Script uses `vite-node` (already installed with Vitest) so Node 16 works without a build step. If that fails in 6.1, fall back to plain `.mjs`.
+
+## How the live link finds the bridge
+1. User opens the Pages URL in Chrome or Firefox and runs the bridge on the same computer.
+2. Page tries `ws://127.0.0.1:8787`. Browsers treat loopback as a secure context, so an HTTPS page may connect. Chrome may show a one-time "local network" permission prompt. Safari blocks it, so Safari users stay in Theatre mode.
+3. The bridge allows the Pages origin, so no CORS or token step.
+4. Judges (no bridge) get Theatre mode. The owner demoing from a laptop gets Live mode on the same URL.
+
+## Interview prompt (`bridge/interview-prompt.md`)
+- Role: you are the Ghost Impresario's voice. Interview for six slots (PLAY, AUDIENCE, MAIN SCENE, BOUNDARIES, PROPS, FINALE). Ask one question per turn. Be short, comic-spooky, never cute. Anger at vague answers only.
+- Accept short answers and a bare "yes" to the confirmation. When unsure, accept.
+- Ask the confirmation once: "So: X, for Y, without Z. Yes?"
+- After "yes": write the eight files in `package.md` into the project with the Acts structure. Use only file tools. Then reply with one closing line and `[[ghost: done]]`.
+- Every reply ends with one tag line. Full text in `docs/prompts/` and in the file itself.
+
+## Idle wander (`src/ui/wander.ts`)
+- New wrapper `.ghost-wander` between `#ghost` and `.ghost-glow`, so it adds to the existing float, rig and fx layers.
+- Controller `createWander(el, { idleMs: 6000, rand })`. Timer resets on `touch()` (typing, line start). On idle it picks the next spot from a seeded list of 6 offsets (percent of ghost width, at most +-35% horizontally, 8% vertically, scale 0.94-1.04), sets CSS custom properties, and a `transition: transform 4s cubic-bezier(.45,0,.2,1)` does the move. `touch()` sets home with a 1 s transition.
+- Desktop keeps the ghost right of the chat edge. Spots are clamped by a CSS `min()` so he cannot pass over the textarea.
+- Disabled under reduced motion (controller does nothing).
+
+## Finale (`src/ui/finale.ts`)
+- `playFinale(root, { skip, ms })` returns a promise that resolves when done or skipped.
+- Layer `#finale` (aria-hidden, pointer-events only for skip). Crew: 6 `<img>` clones of the six ghost PNGs (or crew sprites if present), `mix-blend-mode: screen`, each with CSS variables for start, scatter target, return, scale and hue-rotate/tint. Timeline by CSS delays:
+  0-1 s appear in a circle, 1-3 s scatter to edges and corners, 3-5 s return carrying a small paper (`<span>` with CSS), 5-6 s fade. Caption in `#finale-caption` (visible text).
+- Impresario shows APPROVE and plays the cane tap at 0 s.
+- Click or Escape: `skip()` resolves at once. Reduced motion: still frame and caption 1 s.
+- `main.ts` calls it between "script approved" and the result screen, in both modes.
+
+## Video layer (`src/ui/ghostVideo.ts`)
+- `createGhostVideo(host, { src, poster })` makes a `<video muted loop playsinline preload=none>` with `mix-blend-mode: screen` over the PNG layer. On `loadeddata` + successful `play()` it fades in; on `error` or `play()` rejection it removes itself. Waiting loop shows while the state is WAITING and the wander controller is idle; `ghost-fly-left/right` play when a wander move starts toward that side.
+- The two-layer crossfade in `ghost.ts` is unchanged. Video sits above, only for WAITING and wander moves.
+
+## Assets (made in Act 7)
+| File | What | Tool (suggested) |
+|---|---|---|
+| `ghost-waiting-loop.mp4` | slow float, cloak sways, 4 s seamless loop | Wiro image-to-video from `ghost-waiting.png` |
+| `ghost-fly-left.mp4`, `ghost-fly-right.mp4` | 3 s glide across, cloak trails | Wiro image-to-video from `ghost-waiting.png` |
+| `crew-1..3.png` | smaller crew ghosts, other cloaks, black background | each::labs or Wiro image |
+| `finale-crew.mp4` (optional) | crew scatter, black background | Wiro, only if CSS finale looks weak |
+- Budget: Wiro up to 40 USD, each::labs up to 4 USD. Prompts and cost go in `docs/asset-log.md`.
+- Checks before the owner copies: black pure background (corner pixels < 8), size <= 1.5 MB, loops without a visible jump, no text or logos in the frame.
+
+## Decisions
+- Reuse `reactionFor`, `stage`, `ghost`, `result` unchanged. Live mode is a second source of lines, not a second UI.
+- Kiro writes the files itself, so the package in Live mode is real project spec, not a template.
+- Fall back silently. Never block on the bridge, the video or the sound.
+- The bridge is local only and never ships in `dist/`.

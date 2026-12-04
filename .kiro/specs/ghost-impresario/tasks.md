@@ -5,6 +5,10 @@ Run with `/next` (see `.kiro/steering/workflow.md`).
 - **Act 2**: `[parallel]`. No two tasks touch the same file. Hand them to conductor workers.
 - **Act 3**: sequential. Integration, end-to-end test, demo, accessibility, polish.
 - **Act 4**: sequential. UI upgrade: chat panel, closing line, animations.
+- **Act 5**: sequential. Layout and motion.
+- **Act 6**: sequential. Live Kiro bridge and mode switch.
+- **Act 7**: `[parallel]`. Wander, finale, video layer, generated assets, bridge safety tests, optional trailer.
+- **Act 8**: sequential. Wire it together, live e2e with a fake Kiro, docs, release.
 
 Each task lists **Files** (the only files it may create or edit) and **Done when** (the proof).
 
@@ -165,3 +169,93 @@ Each task lists **Files** (the only files it may create or edit) and **Done when
   - Files: `STATUS.md`
   - Done when: `npm test`, `npm run typecheck`, `npm run build` pass; screenshots saved; STATUS.md updated; commit `Act 5: layout and motion`.
 
+
+---
+
+## Act 6: Live Kiro bridge (sequential)
+
+- [ ] **6.1 ACP spike and fake Kiro**
+  - Files: `bridge/acp.ts`, `bridge/fakeKiro.ts`, `tests/bridge.acp.test.ts`, `docs/acp-notes.md`
+  - Notes: Requirements 21, 22. Start the real `kiro-cli acp` once, record the real method names, update shape and tool ids in `docs/acp-notes.md`. Build `fakeKiro.ts` (a stdio JSON-RPC child that replays a scripted reply with a tag line) so every later test runs without Kiro or credits. If the real names differ from design.md, change design.md first and say so in STATUS.md.
+  - Done when: the test starts `acp.ts` against `fakeKiro`, sends one prompt, gets streamed chunks and a turn end.
+
+- [ ] **6.2 Guard, files, server**
+  - Files: `bridge/guard.ts`, `bridge/files.ts`, `bridge/server.ts`, `bridge/interview-prompt.md`, `package.json` (scripts `bridge`, dep `ws`), `tests/bridge.server.test.ts`
+  - Notes: Requirements 23, 24. Prompt text comes from `docs/prompts/interview-prompt.md` (copy it as is).
+  - Done when: tests prove a bad origin is refused, a second client is refused, a path outside `--project` is denied, a shell tool request is denied, a message over 8 KB is refused, and `files.ts` returns the eight paths and lists missing ones.
+
+- [ ] **6.3 Page client, tags, mode**
+  - Files: `src/live/protocol.ts`, `src/live/tags.ts`, `src/live/client.ts`, `src/live/mode.ts`, `tests/live.tags.test.ts`, `tests/live.client.test.ts`, `tests/live.mode.test.ts`
+  - Notes: Requirements 21, 22. fast-check property: `parseTag` never throws and never leaves a tag line in the visible text. `client.detect()` resolves within 1.5 s with `false` on failure.
+  - Done when: tests cover all seven tags, a missing tag (= probe), a malformed tag, a closed socket, 20 s silence (fake timers), and `pickMode` for `?mode=rules`, `?mode=live`, `?demo=plantpal`, no bridge.
+
+- [ ] **6.4 Wire Live mode into the page**
+  - Files: `src/main.ts`, `index.html`, `src/style.css`, `tests/app.live.test.ts`
+  - Notes: Requirements 21 to 23. Badge `#mode-badge` in the lobby. In Live mode, a user answer goes to `client.send`, the line and tag come back, `reactionFor(verdict, streak)` sets face and sound. On any failure switch to Theatre and say the fallback line. Theatre mode code paths and every existing test stay as they are.
+  - Done when: an app test with a fake socket plays a full Live run to the result screen, and a second test breaks the socket mid-interview and ends in Theatre mode. All Act 1-5 tests still pass with no assertion changed.
+
+- [ ] **6.5 Release**
+  - Files: `STATUS.md`
+  - Done when: `npm test`, `npm run typecheck`, `npm run build` pass; `dist/` contains no `bridge` code; STATUS.md updated; commit `Act 6: live Kiro bridge`.
+
+---
+
+## Act 7: Motion, finale, media (`[parallel]`, no shared files)
+
+- [ ] **7.1 Idle wander** `[parallel]`
+  - Files: `src/ui/wander.ts`, `src/ui/wander.css`, `tests/wander.test.ts`
+  - Notes: Requirement 25. Controller only. Wiring into `ghost.ts` and `index.html` happens in 8.1.
+  - Done when: fake-timer tests prove no move before 6 s, a move after, a return on `touch()`, a seeded repeatable sequence, spots inside bounds, and no move under reduced motion; the CSS file turns animation and transition off under reduced motion.
+
+- [ ] **7.2 Finale scene** `[parallel]`
+  - Files: `src/ui/finale.ts`, `src/ui/finale.css`, `tests/finale.test.ts`
+  - Notes: Requirement 26. `playFinale(root, opts)` builds its own layer in the DOM. Uses `import.meta.env.BASE_URL` image paths.
+  - Done when: tests prove 5 to 7 crew nodes, the caption text in the DOM, the promise resolves after the time (fake timers), skip by click and by Escape resolves at once, reduced motion shows a still for 1 s, and the node count is cleaned up after.
+
+- [ ] **7.3 Video layer** `[parallel]`
+  - Files: `src/ui/ghostVideo.ts`, `src/ui/ghostVideo.css`, `tests/ghostVideo.test.ts`
+  - Notes: Requirement 27. jsdom has no real playback, so tests fake `play()` and fire `loadeddata` and `error`.
+  - Done when: tests prove it fades in on success, removes itself on error and on a rejected `play()`, never shows under reduced motion, and sets `muted`, `loop`, `playsinline`.
+
+- [ ] **7.4 Generate media** `[parallel]` `[needs MCP: Wiro, each::labs]`
+  - Files: `assets-src/**`, `docs/asset-log.md` (never `public/assets/`)
+  - Notes: Requirement 27. Follow `docs/prompts/asset-prompts.md`. Make 2 candidates per file, keep the better, log prompt, tool, model, cost and file size. Check black corners with ffmpeg, size, and the loop seam. Stop when the caps in design.md are reached. If an MCP tool is missing, write what was blocked in the log and finish the rest.
+  - Done when: `assets-src/video/ghost-waiting-loop.mp4`, `ghost-fly-left.mp4`, `ghost-fly-right.mp4` and `assets-src/images/crew-1..3.png` exist and pass the checks; `docs/asset-log.md` lists them with costs.
+
+- [ ] **7.5 Bridge docs and abuse tests** `[parallel]`
+  - Files: `bridge/README.md`, `tests/bridge.abuse.test.ts`
+  - Notes: Requirement 24. README: run steps, port, how the Pages link finds it, Safari note, Chrome prompt note, how to stop. Abuse tests: path with `..`, symlink out of the project, huge frame, rapid reconnect, junk JSON.
+  - Done when: all abuse tests pass against `server.ts` with `fakeKiro`.
+
+- [ ] **7.6 Trailer (optional)** `[parallel]` `[needs Node 22.19+]`
+  - Files: `trailer/**`
+  - Notes: HyperFrames project (`npx hyperframes init`). 30 s trailer: lobby, curtain, ghost reactions, finale, result. Uses screenshots or the generated clips. Own `package.json`, not in the app build or tests.
+  - Done when: `trailer/out/trailer.mp4` renders, or the log says why it was skipped. Never blocks Act 8.
+
+---
+
+## Act 8: Integration and release (sequential)
+
+- [ ] **8.1 Wire wander, video, finale**
+  - Files: `src/ui/ghost.ts`, `src/ui/ghost.css`, `src/main.ts`, `index.html`, `src/style.css`, `tests/ghost.test.ts`, `tests/app.test.ts`, `tests/polish.test.ts`
+  - Notes: Requirements 25 to 27. Add `.ghost-wander`, call `touch()` on typing and line start, start video only when the file loads, call `playFinale` between approval and the result screen in both modes. No assertion weakened.
+  - Done when: tests prove the finale runs before `#result` shows in Theatre and Live runs, the wander timer resets on typing, and the reaction image map still passes.
+
+- [ ] **8.2 Live e2e with fake Kiro**
+  - Files: `tests/live.e2e.test.ts`
+  - Notes: Requirements 21 to 23. Real `server.ts` + `fakeKiro` + page client with a real WebSocket in Node. Fake Kiro plays the PlantPal scenario with tags and writes eight files into a temp folder.
+  - Done when: the test reaches the result with eight files; the files in the result equal the files on disk.
+
+- [ ] **8.3 Docs and live link**
+  - Files: `README.md`, `.github/workflows/deploy.yml` (only if needed)
+  - Notes: README: what the project is, Theatre vs Live, three-step Live run (clone, `npm install`, `npm run bridge -- --project <dir>`), the live URL, what to do in Safari. Pages build must not include `bridge/`.
+  - Done when: README steps are tested once by hand and listed in STATUS.md; `dist/` has no bridge files.
+
+- [ ] **8.4 Screenshots and motion check**
+  - Files: `docs/screens/*`, `STATUS.md`
+  - Notes: Headless browser at 1440x900 and 390x844: lobby with each badge, wander at two spots, finale at 1 s, 3 s, 5 s, result. Reduced motion run.
+  - Done when: screenshots saved and described in STATUS.md.
+
+- [ ] **8.5 Release**
+  - Files: `STATUS.md`
+  - Done when: `npm test`, `npm run typecheck`, `npm run build` pass; STATUS.md lists what was built, test results, every decision, costs, and what the owner checks by hand (real Live run with real Kiro, Chrome on the live link, Safari fallback, sound and video feel); commit `Act 8: live mode, finale, media`.

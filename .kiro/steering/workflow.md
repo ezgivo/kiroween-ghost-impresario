@@ -11,7 +11,8 @@ Separate from the package template in `package.md`.
 
 ## "/next" (or "next act")
 1. Take the next unfinished act.
-2. In conductor mode, hand Act 2 tasks to parallel workers. Run Act 1 and Act 3 sequentially.
+2. In conductor mode, hand Act 2 and Act 7 tasks to parallel workers. Run every other act sequentially.
+   Task 7.4 (media) may start early, alongside Act 6, because it touches no source file.
 3. Run `npm test`.
 4. Update `STATUS.md` at the repo root.
 5. Commit with message `Act N: <summary>`.

@@ -34,7 +34,13 @@ Kiroween 2026 hackathon, Costume Contest category. Deadline is tight: keep scope
 - The spooky design must strengthen function, not decorate.
 - His face and sound ARE the feedback on answer quality.
 
+## Two modes
+- **Theatre mode** (the live link, default): rule-based, runs only in the browser. No backend, no AI calls, no API keys.
+- **Live Kiro mode** (Acts 6-8): the same page talks to a small local bridge on the owner's computer (`127.0.0.1`). The bridge runs `kiro-cli acp`. Kiro leads the interview and writes the real spec files into the user's project. The ghost's face and sound only follow a reaction tag from Kiro.
+- The page detects the bridge by itself. No bridge, or any error: it falls back to Theatre mode, silently.
+
 ## Hard limits
 - All UI text in English.
-- No backend, no AI calls, no API keys.
-- Everything is rule-based and runs in the browser.
+- The deployed site has no backend, no AI calls, no API keys.
+- The bridge is the only exception: local only, never deployed, never holds a key.
+- Theatre mode stays fully rule-based and deterministic.

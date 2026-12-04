@@ -5,6 +5,8 @@ A single-page, browser-only web app. A grumpy ghost theatre impresario interview
 
 No backend, no AI calls, no API keys. All logic is rule-based and deterministic.
 
+*Acts 6-8 add an optional Live Kiro mode through a local bridge (Requirements 21-27). The deployed site stays backend-free and rule-based; Theatre mode is the fallback.*
+
 ## Glossary
 - **Engine**: the pure, UI-free interview logic (classifier, slots, escalation, confirmation).
 - **Slot**: one of PLAY, AUDIENCE, MAIN SCENE, BOUNDARIES, PROPS, FINALE.
@@ -241,3 +243,75 @@ No backend, no AI calls, no API keys. All logic is rule-based and deterministic.
 8. THE stage SHALL show a few light dust particles drifting slowly.
 9. WHERE the user prefers reduced motion, THE app SHALL turn off every animation and transition, and the reaction SHALL swap at once.
 10. THE existing ids, `onTyping` / `onSubmit`, the closing line and the reaction to image and sound map SHALL NOT change.
+
+---
+
+## Requirement 21: Live Kiro mode (Act 6)
+**User story:** As the owner, I want the interview to be a real Kiro conversation about my real project, so that the output is not a demo.
+
+1. WHEN the page loads, THE app SHALL try `ws://127.0.0.1:8787` for at most 1.5 s.
+2. WHERE the bridge answers, THE lobby SHALL show a badge "Live Kiro" and the interview SHALL run in Live Kiro mode.
+3. WHERE the bridge does not answer, is blocked, or fails at any time, THE app SHALL use Theatre mode with no error screen. THE badge SHALL say "Theatre".
+4. WHERE the URL has `?mode=rules`, THE app SHALL use Theatre mode. WHERE it has `?mode=live`, THE app SHALL wait for the bridge and say so if it is missing.
+5. WHERE the URL has `?demo=plantpal`, THE app SHALL always use Theatre mode.
+6. THE live link (GitHub Pages) SHALL still work with no bridge at all.
+7. THE chat panel SHALL be the same panel in both modes. It SHALL NOT embed another app or an iframe.
+
+## Requirement 22: Kiro leads, the ghost reacts (Act 6)
+**User story:** As a user, I want Kiro to ask the questions and the ghost to show how my answer landed, so that there is one brain and no second algorithm.
+
+1. IN Live Kiro mode, THE bridge SHALL send each user message to Kiro and stream Kiro's reply back to the chat as the ghost's line.
+2. THE interview prompt (`bridge/interview-prompt.md`) SHALL make Kiro run the spec flow: interview until the six slots are clear, confirm once, then write the spec files.
+3. EVERY Kiro reply SHALL end with one tag line `[[ghost: <tag>]]`. Tags: `approve`, `probe`, `vague`, `dodge`, `nonsense`, `confirm`, `done`.
+4. THE page SHALL remove the tag line from the visible text and map it to a verdict: `approve` to CLEAR, `probe` to OPEN_DOOR, `vague` to VAGUE, `dodge` to DODGE, `nonsense` to NONSENSE. It SHALL then reuse the existing `reactionFor(verdict, streak)` for the face and sound.
+5. WHERE a reply has no valid tag, THE page SHALL treat it as `probe` (IRRITATED) and keep going. It SHALL NOT show an error.
+6. THE ghost lines SHALL be short, comic-spooky and in character. THE anger SHALL aim at vague answers, never at the person.
+7. THE page SHALL NOT classify the user's text in Live Kiro mode. The Theatre engine SHALL NOT change.
+8. WHILE Kiro is working, THE chat SHALL show "He is listening..." and the ghost SHALL keep the LISTENING face.
+
+## Requirement 23: Real files (Act 6)
+**User story:** As the owner, I want the files Kiro wrote, not a template, so that I can start building.
+
+1. WHEN the tag is `done`, THE bridge SHALL read the files Kiro wrote under `--project` (the eight package paths in `package.md`) and send them as `PackageFile[]`.
+2. THE result screen, "Copy for Kiro" and "Download ZIP" SHALL work on those files with no change to `result.ts` behavior.
+3. IF a package path is missing, THE bridge SHALL report which one, and THE ghost SHALL ask Kiro to write it once.
+4. THE project folder SHALL be chosen at bridge start (`--project <dir>`). THE page SHALL show its name in the badge tooltip.
+
+## Requirement 24: Bridge safety (Act 6)
+1. THE bridge SHALL listen on `127.0.0.1` only.
+2. THE bridge SHALL accept a WebSocket only from an allowed origin: `http://localhost:*`, `http://127.0.0.1:*` and the Pages origin. Any other origin SHALL get a refusal.
+3. THE bridge SHALL write only inside `--project`. A path outside it SHALL be refused.
+4. THE bridge SHALL trust only Kiro's file read and file write tools. A shell or network tool request SHALL be denied.
+5. THE bridge SHALL accept one browser connection at a time and cap one message at 8 KB.
+6. THE bridge SHALL hold no key and SHALL NOT be part of the Pages build.
+
+## Requirement 25: Idle wander (Act 7)
+**User story:** As a visitor, I want the ghost to drift around when I pause, so that he feels alive and waiting.
+
+1. WHILE the user has not typed for 6 s and no ghost line is being revealed, THE ghost SHALL drift to another spot on the stage (left, right, forward, back) on an eased curve over 3 to 5 s.
+2. THE drift SHALL pick its next spot from a fixed seeded sequence, so tests are stable. THE ghost SHALL stay fully on screen and SHALL NOT cover the chat input.
+3. WHEN the user types or a line starts, THE ghost SHALL glide back to his home spot over 1 s.
+4. THE drift SHALL use only `transform` and `opacity`.
+5. WHERE the user prefers reduced motion, THE ghost SHALL NOT drift.
+
+## Requirement 26: Finale, the crew leaves (Act 7)
+**User story:** As a visitor, I want a closing scene where the ghost crew sets off to work, so that the handoff to Kiro feels like an event.
+
+1. WHEN the script is approved (before the result screen), THE app SHALL play a finale of about 6 s.
+2. THE finale SHALL show 5 to 7 crew ghosts, made from the existing ghost images or the crew sprites, differing in size and tint. They SHALL appear around the impresario, then scatter to the edges as if sent to tasks, then fly back carrying a small page each.
+3. THE impresario SHALL use the APPROVE face and `sfx-cane-tap.mp3`. A short caption SHALL read as text too, for example "Crew, to your desks."
+4. THE finale SHALL be done with CSS and DOM. A generated video MAY replace it when the file exists.
+5. THE finale SHALL be skippable with a click or Escape, and SHALL end by itself.
+6. WHERE the user prefers reduced motion, THE finale SHALL be replaced by a still frame and the caption, for 1 s.
+7. THE result screen, buttons and closing line SHALL NOT change.
+
+## Requirement 27: Video layers and generated assets (Act 7)
+**User story:** As a visitor, I want the ghost to feel filmed, not drawn, so that the costume is convincing.
+
+1. THE app SHALL support an optional looping video per ghost state: `ghost-waiting-loop`, `ghost-fly-left`, `ghost-fly-right`. Other states keep the PNG.
+2. THE video SHALL be muted, `playsinline`, looping, and blended with `mix-blend-mode: screen`.
+3. WHERE the video file is missing, fails, or autoplay is blocked, THE PNG SHALL stay. There SHALL be no error and no blank frame.
+4. WHERE the user prefers reduced motion, THE app SHALL show the PNG only.
+5. EVERY video SHALL be 1.5 MB or less. THE app SHALL preload only the waiting loop.
+6. THE asset prompts, tools used, costs and chosen files SHALL be logged in `docs/asset-log.md`.
+7. NO file in `public/assets/` SHALL be edited by an agent. The owner copies approved files from `assets-src/`.
